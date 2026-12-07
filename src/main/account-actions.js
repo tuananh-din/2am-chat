@@ -28,18 +28,33 @@ function createAccountActions({ store, views, notifier, inbox, getWindow, showMa
   const actions = {
     sendToMainWindow,
 
-    /** Bấm lại tài khoản đang mở thì đưa bàn phím trở lại trang của nó. Mở tài khoản = đã xem thông báo của nó. */
-    activate(id) {
+    /**
+     * Mở tài khoản (rời Hộp tin gộp nếu đang xem). Bấm lại tài khoản đang mở thì đưa bàn phím trở lại trang của nó.
+     * Mở tài khoản = đã xem thông báo của nó; mở từ Hộp tin gộp (markAccountRead: false) thì nơi gọi tự đánh dấu
+     * đúng cuộc trò chuyện — các cuộc trò chuyện khác của tài khoản vẫn giữ số chưa đọc.
+     */
+    activate(id, { markAccountRead = true } = {}) {
       if (!store.getAccount(id)) return;
-      inbox.markRead({ accountId: id });
-      if (id === store.activeId) views.focusActive();
+      if (markAccountRead) inbox.markRead({ accountId: id });
+      if (id === store.activeId && !store.inboxOpen) views.focusActive();
       else store.setActive(id);
     },
 
-    /** Chuyển sang tài khoản kế tiếp / trước đó trong workspace đang mở (vòng tròn). */
+    /** Tài khoản có trang đang hiện để thao tác (tải lại, điều hướng, phóng to…); null khi đang xem Hộp tin gộp. */
+    shownAccountId() {
+      return store.inboxOpen ? null : store.activeId;
+    },
+
+    /** Hộp tin gộp toàn màn hình (mục ghim đầu thanh bên, ⌘⇧U): ẩn web view, bàn phím về giao diện app. */
+    showInbox() {
+      store.setInboxOpen(true);
+    },
+
+    /** Chuyển sang tài khoản kế tiếp / trước đó trong workspace đang mở (vòng tròn); từ Hộp tin gộp: đầu / cuối danh sách. */
     activateOffset(delta) {
       const list = store.visibleAccounts();
       if (!list.length) return;
+      if (store.inboxOpen) return actions.activate(list[delta > 0 ? 0 : list.length - 1].id);
       const current = list.findIndex((account) => account.id === store.activeId);
       const next = (Math.max(current, 0) + delta + list.length) % list.length;
       actions.activate(list[next].id);
@@ -72,8 +87,9 @@ function createAccountActions({ store, views, notifier, inbox, getWindow, showMa
       views.reload(id);
     },
 
+    /** Đang ở Hộp tin gộp thì không làm gì: không tải lại / điều hướng trang bị ẩn (mất chữ đang gõ mà không thấy). */
     navigateActive(action) {
-      const account = store.getAccount(store.activeId);
+      const account = store.getAccount(actions.shownAccountId());
       if (!account) return;
       if (action === 'external') {
         const wc = views.getWebContents(account.id);

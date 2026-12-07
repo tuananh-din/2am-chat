@@ -15,11 +15,11 @@ Bản mới nhất: **[github.com/tuananh-din/2am-chat/releases/latest](https://
 
 | Máy | File |
 |---|---|
-| Windows 10/11 (64-bit) — v0.3.0 | [2AM-Chat-Setup-0.3.0.exe](https://github.com/tuananh-din/2am-chat/releases/download/v0.3.0/2AM-Chat-Setup-0.3.0.exe) |
+| Windows 10/11 (64-bit) — v0.3.1 | [2AM-Chat-Setup-0.3.1.exe](https://github.com/tuananh-din/2am-chat/releases/download/v0.3.1/2AM-Chat-Setup-0.3.1.exe) |
 | Mac chip Apple (M1–M4) — v0.2.0 | [2AM-Chat-0.2.0-arm64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-arm64.dmg) |
 | Mac chip Intel — v0.2.0 | [2AM-Chat-0.2.0-x64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-x64.dmg) |
 
-Bản Mac 0.3.0 sẽ có sau (cần máy Mac để build); hai file `.dmg` trên vẫn là v0.2.0.
+Bản Mac cho 0.3.x sẽ có sau (cần máy Mac để build); hai file `.dmg` trên vẫn là v0.2.0.
 
 Bản chưa ký số — lần đầu mở xem mục [Đóng gói](#đóng-gói) (SmartScreen / Open Anyway).
 
@@ -40,10 +40,12 @@ Bản chưa ký số — lần đầu mở xem mục [Đóng gói](#đóng-gói)
 **Thông báo**
 - Thông báo hệ thống ghi rõ tài khoản + ảnh người gửi (tải qua proxy của tài khoản); bấm vào mở đúng tài khoản.
   Mỗi tài khoản tối đa 10 thông báo / 10 giây (trang lỗi hoặc spam không làm ngập máy).
-- **Hộp tin gộp** (⌘⇧U / Ctrl+Shift+U, nút ở thanh bên, menu ứng dụng, ⌘K): tin thông báo của mọi tài khoản,
-  gom theo cuộc trò chuyện (tài khoản + người gửi/nhóm), có số chưa đọc, tìm không dấu, lọc theo tài khoản.
-  Xem luồng tin, rồi **trả lời**: app mở đúng cuộc trò chuyện và chèn chữ vào ô chat — bạn tự kiểm tra và bấm gửi.
-  Không chèn được thì chép vào clipboard và báo dán thủ công. Lưu trên máy (cài đặt "Lưu tin vào Hộp tin gộp"; 500 tin / 30 ngày).
+- **Hộp tin gộp** — mục ghim đầu thanh bên (có số chưa đọc), mở bằng ⌘⇧U / Ctrl+Shift+U, menu ứng dụng hoặc ⌘K.
+  Trang toàn màn hình: tin thông báo của mọi tài khoản, gom theo cuộc trò chuyện (tài khoản + người gửi/nhóm),
+  có số chưa đọc, tìm không dấu, lọc theo tài khoản. Nút trên thanh tiêu đề: "Đánh dấu đã đọc", "Xoá hết" (có xác nhận).
+  Chọn một cuộc trò chuyện để xem luồng tin, rồi **trả lời**: app rời trang, mở đúng cuộc trò chuyện và chèn chữ vào ô chat —
+  bạn tự kiểm tra và bấm gửi. Không chèn được thì chép vào clipboard và báo dán thủ công. Bấm tài khoản khác thì trang
+  vẫn giữ cuộc trò chuyện đang chọn và nháp trả lời. Lưu trên máy (cài đặt "Lưu tin vào Hộp tin gộp"; 500 tin / 30 ngày).
   Giới hạn: xem mục [Giới hạn hiện tại](#giới-hạn-hiện-tại).
 - Không làm phiền, tắt/ẩn nội dung theo tài khoản, lịch tập trung theo workspace (vd chỉ báo T2–T6 8:00–17:30).
 
@@ -63,7 +65,7 @@ Bản chưa ký số — lần đầu mở xem mục [Đóng gói](#đóng-gói)
 icon từng mục Cài đặt, ô tìm kiếm ⌘K trên thanh tiêu đề, logo bong bóng chat có kim đồng hồ chỉ 2 giờ.
 
 **Phím tắt trong app:** ⌘/Ctrl+1…9 chuyển tài khoản · Ctrl+Tab tài khoản kế · ⌘K bảng lệnh · ⌘J mẫu tin ·
-⌘⇧U Hộp tin gộp · ⌘⇧L khoá app · ⌘N thêm · ⌘R tải lại · ⌘, cài đặt (Windows thay ⌘ bằng Ctrl).
+⌘⇧U Hộp tin gộp (bấm lại: ô tìm) · ⌘⇧L khoá app · ⌘N thêm · ⌘R tải lại · ⌘, cài đặt (Windows thay ⌘ bằng Ctrl).
 
 ## So với MChat
 Có tương đương: nhiều nick mỗi dịch vụ, proxy riêng, ngủ đông, khoá Touch ID, workspace, hộp tin gộp, ⌘K.
@@ -86,7 +88,7 @@ Chế độ dev (thêm menu mở DevTools cho giao diện):
 npm run dev
 ```
 Kiểm tra cú pháp + test (badge, lưu cấu hình v2 + workspace + favicon, ngủ đông, lịch workspace, tìm không dấu,
-relay proxy, chuyển thư mục dữ liệu khi đổi tên app, Hộp tin gộp):
+relay proxy, chuyển thư mục dữ liệu khi đổi tên app, Hộp tin gộp, trang Hộp tin gộp: web view ẩn, bàn phím, mở/đánh dấu đã đọc):
 ```bash
 npm run check
 ```
@@ -146,9 +148,8 @@ src/
 │   └── service-preload.js               # Thay window.Notification của trang dịch vụ
 ├── renderer/                            # Giao diện HTML/CSS/JS thuần
 │   ├── index.html + main-window-app.js + sidebar-and-topbar.js + overlay-dialog.js
-│   ├── command-palette.js / notification-inbox-panel.js / quick-replies-picker.js / lock-screen.js
-│   ├── inbox-thread-view.js + inbox-conversation-grouping.js + text-search-normalize.js   # Hộp tin gộp
-
+│   ├── command-palette.js / notification-inbox-panel.js (trang Hộp tin gộp) / quick-replies-picker.js / lock-screen.js
+│   ├── inbox-conversation-row.js + inbox-thread-view.js + inbox-conversation-grouping.js + text-search-normalize.js   # Hộp tin gộp
 │   ├── account-dialogs.js / account-edit-dialog.js / account-proxy-fields.js / taskbar-badge-painter.js
 │   └── settings.html + settings-app.js + settings-section-*.js
 └── assets/                              # Logo (brand-mark.svg), icon app, icon khay / thanh menu

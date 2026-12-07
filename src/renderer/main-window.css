@@ -48,6 +48,17 @@ body.platform-darwin #sidebar { padding-top: 46px; }
   border-radius: 50%; border: 2px solid var(--side-bg);
 }
 
+/* Mục ghim đầu thanh bên: Hộp tin gộp toàn màn hình (dùng chung kiểu .account-item: nền khi chọn + vạch sáng bên trái) */
+.inbox-nav { flex: none; }
+.inbox-nav-icon {
+  position: relative; flex: none; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #ffd27a 0%, var(--brand) 55%, #f39c12 100%); color: var(--night); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+.inbox-nav-icon .icon { width: 21px; height: 21px; stroke-width: 2.1; }
+.inbox-nav-icon.small { width: 28px; height: 28px; border-radius: 7px; box-shadow: none; }
+.inbox-nav-icon.small .icon { width: 16px; height: 16px; }
+.sidebar-divider { flex: none; width: 36px; height: 1px; margin: 6px 0 2px; background: var(--side-border); }
+
 .sidebar-add {
   width: 40px; height: 40px; margin: 6px 0 8px; border: 1.5px dashed rgba(255, 255, 255, 0.22); border-radius: 12px;
   background: transparent; color: var(--side-text); display: flex; align-items: center; justify-content: center;
@@ -84,6 +95,10 @@ body.platform-darwin #sidebar { padding-top: 46px; }
   display: flex; align-items: center; justify-content: center; transition: background 0.12s, color 0.12s;
 }
 .topbar-actions button:hover { background: var(--surface-2); color: var(--text); }
+.topbar-actions .topbar-text-btn { width: auto; padding: 0 10px; font-size: 12.5px; font-weight: 550; white-space: nowrap; }
+.topbar-actions .topbar-text-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+/* Nút chỉ dành cho trang tài khoản / chỉ dành cho Hộp tin gộp (body.inbox-open do main-window-app.js bật) */
+body:not(.inbox-open) .inbox-only, body.inbox-open .account-only { display: none; }
 .topbar-actions .search-pill {
   width: auto; min-width: 190px; gap: 8px; padding: 0 6px 0 10px; margin-right: 4px; justify-content: flex-start;
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text-3);

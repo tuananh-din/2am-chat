@@ -2,7 +2,7 @@
 /**
  * Hộp tin gộp — cột phải: luồng tin của một cuộc trò chuyện (bong bóng cũ → mới) + ô trả lời nhanh.
  * Trả lời = app mở đúng cuộc trò chuyện trong trang rồi CHÈN chữ; người dùng tự kiểm tra và bấm gửi.
- * Nháp được giữ theo từng cuộc trò chuyện trong lúc bảng còn mở.
+ * Nháp được giữ theo từng cuộc trò chuyện (tới khi khoá app); chữ đã giao đi trả lời thì xoá khỏi ô.
  */
 window.InboxThreadView = (() => {
   const { el, avatar, displayName } = window.UI;
@@ -26,7 +26,8 @@ window.InboxThreadView = (() => {
 
   /**
    * @param {{onOpen: (conversation: object) => void, onReply: (conversation: object, text: string) => void}} handlers
-   * @returns {{node: HTMLElement, show: (conversation: object, account?: object) => void, clear: () => void}}
+   * @returns {{node: HTMLElement, show: Function, clear: Function, insertText: (text: string) => boolean,
+   *   restoreDraft: (conversation: object, text: string) => void, focusDraft: () => boolean}}
    */
   function create({ onOpen, onReply }) {
     const drafts = new Map(); // khoá cuộc trò chuyện -> nháp đang gõ
@@ -48,7 +49,10 @@ window.InboxThreadView = (() => {
     const submit = () => {
       const text = input.value.trim();
       if (!current || !canReply || !text) return;
+      // Chữ đã giao cho main (chèn vào ô chat, hoặc chép clipboard nếu không chèn được) → quay lại không thấy chữ cũ.
       drafts.delete(current.key);
+      input.value = '';
+      syncSendButton();
       onReply(current, text);
     };
 
@@ -61,10 +65,8 @@ window.InboxThreadView = (() => {
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         submit();
-      } else if (event.key === 'Escape' && input.value) {
-        // Đang có nháp: Esc chỉ bỏ focus ô trả lời (Esc lần nữa mới đóng bảng) — tránh mất chữ đang gõ.
-        event.stopPropagation();
-        input.blur();
+      } else if (event.key === 'Escape') {
+        input.blur(); // rời ô trả lời, nháp vẫn giữ
       }
     });
     send.addEventListener('click', submit);
@@ -103,7 +105,34 @@ window.InboxThreadView = (() => {
       node.replaceChildren(empty);
     }
 
-    return { node, show, clear };
+    /** Chèn chữ (mẫu tin ⌘J) vào ô trả lời tại con trỏ. false = chưa chọn cuộc trò chuyện trả lời được. */
+    function insertText(text) {
+      if (!current || !canReply) return false;
+      input.focus();
+      input.setRangeText(String(text), input.selectionStart, input.selectionEnd, 'end');
+      if (input.value.length > MAX_REPLY) input.value = input.value.slice(0, MAX_REPLY);
+      drafts.set(current.key, input.value);
+      syncSendButton();
+      return true;
+    }
+
+    /** Trả lời không chèn được (lỗi IPC, hoặc main báo chưa chèn) → trả chữ về nháp của cuộc trò chuyện đó, không làm mất. */
+    function restoreDraft(conversation, text) {
+      if (current && current.key === conversation.key && !input.value) {
+        input.value = text;
+        syncSendButton();
+      }
+      if (!drafts.get(conversation.key)) drafts.set(conversation.key, text);
+    }
+
+    /** Còn nháp ở cuộc trò chuyện đang chọn → đưa con trỏ vào ô trả lời (true). */
+    function focusDraft() {
+      if (!current || !canReply || !input.value) return false;
+      input.focus();
+      return true;
+    }
+
+    return { node, show, clear, insertText, restoreDraft, focusDraft };
   }
 
   return { create };

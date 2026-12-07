@@ -1,13 +1,16 @@
 'use strict';
 /**
- * Phần mở rộng của AppStore: workspace (nhóm tài khoản + lịch tập trung), mẫu tin trả lời nhanh,
- * mật khẩu khoá app (chỉ lưu mã băm scrypt + salt). Gắn vào AppStore.prototype bằng installCollectionMethods().
+ * Phần mở rộng của AppStore: đang xem gì (tài khoản, workspace, Hộp tin gộp toàn màn hình), workspace (nhóm tài khoản
+ * + lịch tập trung), mẫu tin trả lời nhanh, mật khẩu khoá app (chỉ lưu mã băm scrypt + salt).
+ * Gắn vào AppStore.prototype bằng installCollectionMethods().
  */
 const schema = require('./store-schema');
 
 const getters = {
   workspaces() { return this.data.workspaces; },
   activeWorkspaceId() { return this.data.activeWorkspaceId; },
+  /** Đang xem Hộp tin gộp toàn màn hình (mục ghim đầu thanh bên) thay vì trang của tài khoản. */
+  inboxOpen() { return this.data.inboxOpen; },
   quickReplies() { return this.data.quickReplies; },
   security() { return this.data.security; },
   hasPassword() { return Boolean(this.data.security.passwordHash); }
@@ -51,6 +54,35 @@ const methods = {
     if (this.data.workspaces.length === before) return;
     for (const account of this.data.accounts) if (account.workspaceId === id) account.workspaceId = null;
     if (this.data.activeWorkspaceId === id) this.data.activeWorkspaceId = null;
+    this.changed();
+  },
+
+  /**
+   * Chọn tài khoản (rời Hộp tin gộp nếu đang xem); nếu nó không thuộc workspace đang mở thì chuyển sang
+   * workspace của nó (hoặc "Tất cả").
+   */
+  setActive(id) {
+    const account = this.getAccount(id);
+    if (!account) return;
+    let dirty = this.data.activeId !== id || this.data.inboxOpen;
+    if (!this.isVisible(account)) {
+      this.data.activeWorkspaceId = account.workspaceId;
+      dirty = true;
+    }
+    if (!dirty) return;
+    this.data.activeId = id;
+    this.data.inboxOpen = false;
+    this.changed();
+  },
+
+  /**
+   * Mở/đóng Hộp tin gộp toàn màn hình (web view tài khoản bị ẩn trong lúc mở: account-views-manager.visibleId).
+   * Chưa có tài khoản nào thì không mở: không có gì để gom, màn hình chào giúp thêm tài khoản.
+   */
+  setInboxOpen(open) {
+    const next = Boolean(open) && this.data.accounts.length > 0;
+    if (this.data.inboxOpen === next) return;
+    this.data.inboxOpen = next;
     this.changed();
   },
 

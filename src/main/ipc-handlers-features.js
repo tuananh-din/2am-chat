@@ -44,6 +44,7 @@ function registerFeatureIpcHandlers({ store, views, inbox, lock, actions, handle
   handle('quick-reply:insert', (_event, id) => actions.insertQuickReply(asId(id)));
 
   handle('inbox:list', () => inbox.list());
+  handle('inbox:show', () => actions.showInbox());
   handle('inbox:open', (_event, entryId) => actions.openInboxEntry(asId(entryId)));
   handle('inbox:reply', (_event, entryId, text) => actions.replyFromInbox(asId(entryId), typeof text === 'string' ? text : ''));
   handle('inbox:mark-read', (_event, entryId) => inbox.markRead(isId(entryId) ? { id: entryId } : {}));

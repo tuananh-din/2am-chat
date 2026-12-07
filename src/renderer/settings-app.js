@@ -56,9 +56,12 @@
     renderSection(true);
   }
 
-  /** Cài đặt không hiển thị số tin chưa đọc → bỏ qua thay đổi chỉ về badge/hộp thông báo (tránh vẽ lại liên tục, mất cú bấm). */
+  /**
+   * Cài đặt không hiển thị số tin chưa đọc hay cửa sổ chính đang xem gì → bỏ qua thay đổi chỉ về badge / Hộp tin gộp
+   * (tránh vẽ lại liên tục, mất cú bấm).
+   */
   function signatureWithoutBadges(value) {
-    const { inboxUnread: _inbox, ...rest } = value;
+    const { inboxUnread: _inbox, inboxOpen: _inboxOpen, ...rest } = value;
     return JSON.stringify({ ...rest, accounts: value.accounts.map(({ badge: _badge, ...account }) => account) });
   }
 

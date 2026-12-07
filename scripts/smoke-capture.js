@@ -4,7 +4,8 @@
  * Cách dùng:
  *   MULTICHAT_USER_DATA=/tmp/thu SMOKE_OUT=/tmp/thu-shots ./node_modules/.bin/electron scripts/smoke-capture.js
  * In ra mọi lỗi console của giao diện để phát hiện lỗi JavaScript.
- * Lần lượt: mở từng bảng của cửa sổ chính (⌘K, Hộp tin gộp + cuộc trò chuyện đầu tiên, mẫu tin) → mở Cài đặt và đi qua từng mục → chụp tất cả.
+ * Lần lượt: mở từng bảng của cửa sổ chính (⌘K, Hộp tin gộp toàn màn hình + cuộc trò chuyện đầu tiên, mẫu tin — mở trên
+ * Hộp tin gộp nên chèn vào ô trả lời của nó) → mở Cài đặt và đi qua từng mục → chụp tất cả.
  */
 const fs = require('fs');
 const path = require('path');
@@ -75,6 +76,9 @@ async function run() {
       await ui.executeJavaScript('window.Overlay && window.Overlay.close()').catch((err) => console.log(`[overlay-close] ${err.message}`));
       await wait(200);
     }
+    // Hộp tin gộp toàn màn hình vẫn đang mở (web view bị ẩn) → quay lại tài khoản đầu tiên để cuối bài chụp được trang của nó.
+    await ui.executeJavaScript("document.querySelector('#account-list .account-item')?.click()").catch(() => {});
+    await wait(STEP_MS);
     // Màn hình khoá: vẽ thử bằng state giả (không khoá thật), chụp rồi gỡ.
     await ui.executeJavaScript("window.LockScreen.render({ lock: { locked: true, hasPassword: true, touchId: false }, settings: { lockTouchId: false } })");
     await wait(STEP_MS);

@@ -170,9 +170,13 @@ async function bootstrap() {
     getProxyPassword: (account) => readProxyPassword(account.proxy)
   });
   const { views } = ctx;
-  // Giao diện tải lại/crash khi đang mở hộp thoại → đừng để web view bị ẩn mãi.
+  // Giao diện tải lại/crash khi đang mở hộp thoại → đừng để web view bị ẩn mãi. Crash khi đang ở Hộp tin gộp → hiện
+  // lại trang tài khoản (tải lại thì giữ: giao diện mới vẽ lại Hộp tin gộp theo state).
   ctx.mainWindow.webContents.on('did-start-loading', () => views.setOverlay(false));
-  ctx.mainWindow.webContents.on('render-process-gone', () => views.setOverlay(false));
+  ctx.mainWindow.webContents.on('render-process-gone', () => {
+    views.setOverlay(false);
+    store.setInboxOpen(false);
+  });
   ctx.mainWindow.on('focus', () => views.focusActive());
 
   const notifier = new NotificationDispatcher({

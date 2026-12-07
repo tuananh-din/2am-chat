@@ -15,7 +15,8 @@ window.CommandPalette = (() => {
       { title: 'Hộp tin gộp', keywords: 'inbox hop thu thong bao tra loi nhanh', run: () => panels.inbox() },
       { title: 'Mẫu tin nhắn nhanh', keywords: 'quick reply mau tin', run: () => panels.quickReplies() },
       { title: s.dnd ? 'Tắt Không làm phiền' : 'Bật Không làm phiền', keywords: 'dnd im lang', run: () => api.invoke('settings:update', { dnd: !s.dnd }) },
-      { title: 'Tải lại trang đang xem', keywords: 'reload refresh', run: () => api.invoke('account:navigate', 'reload') },
+      // Đang ở Hộp tin gộp thì không có trang tài khoản nào đang xem (main cũng bỏ qua lệnh này).
+      ...(state.inboxOpen ? [] : [{ title: 'Tải lại trang đang xem', keywords: 'reload refresh', run: () => api.invoke('account:navigate', 'reload') }]),
       { title: 'Cài đặt', keywords: 'settings preferences', run: () => api.invoke('settings:open') },
       { title: 'Quản lý workspace', keywords: 'workspace nhom', run: () => api.invoke('settings:open', 'workspaces') }
     ];
@@ -40,7 +41,7 @@ window.CommandPalette = (() => {
       })),
       ...state.quickReplies.map((reply) => ({
         group: 'Mẫu tin', title: `Chèn mẫu: ${reply.title}`, keywords: reply.text, searchOnly: true,
-        run: () => api.invoke('quick-reply:insert', reply.id)
+        run: () => window.QuickRepliesPicker.insertTemplate(reply)
       })),
       ...commandItems(state, api, panels)
     ];

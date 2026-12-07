@@ -1,5 +1,38 @@
 # Nhật ký thay đổi
 
+## 0.3.1 — 2026-12-07
+
+### Added
+- **Hộp tin gộp toàn màn hình**: trang lấp đầy vùng nội dung, mở từ mục ghim đầu thanh bên (có số chưa đọc), ⌘⇧U / Ctrl+Shift+U,
+  menu ứng dụng hoặc ⌘K. Bấm lại ⌘⇧U khi đang ở trang thì đưa con trỏ vào ô tìm.
+- Thanh tiêu đề của trang: số chưa đọc, nút "Đánh dấu đã đọc" và "Xoá hết" (hỏi xác nhận).
+- Cờ `inboxOpen` được lưu: mở lại app vẫn ở Hộp tin gộp nếu lần trước đang ở đó (cần có ít nhất một tài khoản).
+- Mẫu tin nhắn nhanh (⌘J, và mẫu trong ⌘K) khi đang ở Hộp tin gộp: chèn vào ô trả lời của cuộc trò chuyện đang chọn.
+- IPC `inbox:show`; module `inbox-conversation-row.js` (một dòng cuộc trò chuyện).
+- Kiểm thử (trong `npm run check`): `scripts/test-inbox-page-view-gating.js` (web view ẩn, bàn phím, lệnh menu, mở từ trang)
+  và `scripts/test-app-store-inbox-open-flag.js` (cờ `inboxOpen`).
+- Đóng hộp thoại (⌘K, ⌘J…) trên Hộp tin gộp thì con trỏ trở lại chỗ cũ (ô trả lời / ô tìm). Trang trống khi đang tắt
+  "Lưu tin vào Hộp tin gộp" thì nhắc bật lại trong Cài đặt › Chung.
+
+### Changed
+- Hộp tin gộp không còn là hộp thoại nhỏ mở từ nút dưới đáy thanh bên (`#inbox-btn` đã bỏ).
+- Khi đang ở Hộp tin gộp, mọi web view tài khoản bị ẩn và bàn phím về giao diện app. Bấm tài khoản (kể cả tài khoản đang mở),
+  Ctrl+Tab / Ctrl+Shift+Tab, "Mở cuộc trò chuyện", trả lời hoặc thêm tài khoản thì rời trang.
+- Trang giữ cuộc trò chuyện đang chọn và nháp trả lời khi chuyển tài khoản. Khoá app thì gỡ nội dung trang khỏi DOM.
+- Trả lời từ trang không đóng gì: app rời trang, mở tài khoản, chèn chữ vào ô chat (không tự gửi). Không chèn được thì chép
+  clipboard và trả chữ về ô trả lời của trang.
+- Lệnh menu tải lại, zoom, DevTools trang và điều hướng không còn tác động tới trang tài khoản đang bị ẩn khi đang ở Hộp tin gộp.
+  Chèn mẫu tin vào web view đang ẩn bị từ chối.
+- `notification-inbox-panel.js` thành controller trang toàn màn hình; dòng cuộc trò chuyện tách sang `inbox-conversation-row.js`.
+
+### Fixed
+- Mở cuộc trò chuyện hoặc trả lời từ Hộp tin gộp chỉ đánh dấu đã đọc đúng cuộc trò chuyện đó, không đánh dấu đã đọc cả tài khoản
+  (các cuộc trò chuyện khác của tài khoản vẫn giữ số chưa đọc).
+
+### Notes
+- Bản Windows 0.3.1 là bộ cài NSIS x64 (`2AM-Chat-Setup-0.3.1.exe`). **Bản Mac .dmg chưa build cho 0.3.x** (cần máy Mac); hai file .dmg vẫn là 0.2.0.
+- Giới hạn Hộp tin gộp như 0.3.0 (chỉ tin khi app đang chạy, không đồng bộ lịch sử). Xem README, mục "Giới hạn hiện tại".
+
 ## 0.3.0 — 2026-12-07
 
 ### Added

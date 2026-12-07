@@ -11,6 +11,14 @@
 </head>
 <body>
   <aside id="sidebar">
+    <button id="inbox-nav" class="account-item inbox-nav" type="button" aria-current="false" title="Hộp tin gộp — tin mới của mọi tài khoản ở một chỗ (⌘⇧U / Ctrl+Shift+U)">
+      <span class="inbox-nav-icon">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        <span id="inbox-badge" class="badge" hidden></span>
+      </span>
+      <span class="account-label">Hộp tin gộp</span>
+    </button>
+    <div class="sidebar-divider"></div>
     <button id="workspace-btn" class="workspace-btn" hidden>
       <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
       <span id="workspace-name" class="workspace-name"></span>
@@ -20,10 +28,6 @@
       <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
     <div class="sidebar-bottom">
-      <button id="inbox-btn" class="sidebar-tool" title="Hộp tin gộp — tin của mọi tài khoản (⌘⇧U / Ctrl+Shift+U)">
-        <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-        <span id="inbox-badge" class="tool-badge" hidden></span>
-      </button>
       <button id="dnd-btn" class="sidebar-tool" title="Bật Không làm phiền">
         <svg class="icon icon-off" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <svg class="icon icon-on" viewBox="0 0 24 24"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -46,22 +50,25 @@
         <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>
       </button>
       <span class="topbar-sep"></span>
-      <button data-nav="back" title="Quay lại">
+      <button id="inbox-mark-read-btn" class="topbar-text-btn inbox-only" type="button" title="Đánh dấu mọi tin trong Hộp tin gộp là đã đọc">Đánh dấu đã đọc</button>
+      <button id="inbox-clear-btn" class="topbar-text-btn danger inbox-only" type="button" title="Xoá toàn bộ tin trong Hộp tin gộp trên máy này">Xoá hết</button>
+      <button data-nav="back" class="account-only" title="Quay lại">
         <svg class="icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
-      <button data-nav="forward" title="Tiến tới">
+      <button data-nav="forward" class="account-only" title="Tiến tới">
         <svg class="icon" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
-      <button data-nav="reload" title="Tải lại">
+      <button data-nav="reload" class="account-only" title="Tải lại">
         <svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       </button>
-      <button data-nav="external" title="Mở trong trình duyệt">
+      <button data-nav="external" class="account-only" title="Mở trong trình duyệt">
         <svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
       </button>
     </div>
   </header>
 
   <main id="content">
+    <div id="inbox-page" class="inbox-page" hidden></div>
     <div id="empty-state" class="empty-state" hidden>
       <img class="brand-logo hero-logo" src="../assets/brand-mark.svg" alt="" draggable="false">
       <h1>Chào mừng đến 2AM Chat</h1>
@@ -89,6 +96,7 @@
   <script src="account-proxy-fields.js"></script>
   <script src="account-edit-dialog.js"></script>
   <script src="inbox-thread-view.js"></script>
+  <script src="inbox-conversation-row.js"></script>
   <script src="notification-inbox-panel.js"></script>
   <script src="quick-replies-picker.js"></script>
   <script src="command-palette.js"></script>

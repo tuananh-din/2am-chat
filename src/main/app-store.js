@@ -18,7 +18,7 @@ const SAVE_DELAY_MS = 400;
 const STORE_VERSION = 2;
 
 const emptyData = () => ({
-  version: STORE_VERSION, accounts: [], activeId: null, activeWorkspaceId: null, settings: { ...schema.DEFAULT_SETTINGS },
+  version: STORE_VERSION, accounts: [], activeId: null, activeWorkspaceId: null, inboxOpen: false, settings: { ...schema.DEFAULT_SETTINGS },
   pendingDeletes: [], workspaces: [], quickReplies: [], security: { passwordHash: '', passwordSalt: '' }
 });
 
@@ -49,6 +49,7 @@ class AppStore extends EventEmitter {
       data.quickReplies = schema.sanitizeList(raw.quickReplies, schema.sanitizeQuickReply, schema.LIMITS.quickReplies);
       data.activeId = typeof raw.activeId === 'string' ? raw.activeId : null;
       data.activeWorkspaceId = workspaceIds.has(raw.activeWorkspaceId) ? raw.activeWorkspaceId : null;
+      data.inboxOpen = raw.inboxOpen === true && data.accounts.length > 0;
       data.settings = { ...schema.DEFAULT_SETTINGS, ...schema.pickSettings(raw.settings) };
       data.pendingDeletes = (Array.isArray(raw.pendingDeletes) ? raw.pendingDeletes : []).filter(schema.isId);
       const sec = raw.security || {};
@@ -115,6 +116,7 @@ class AppStore extends EventEmitter {
     }, workspaceIds);
     this.data.accounts.splice(index, 0, account);
     this.data.activeId = account.id;
+    this.data.inboxOpen = false; // tài khoản vừa thêm được mở ngay
     // Bản sao giữ workspace của tài khoản gốc → nếu khác workspace đang mở thì chuyển sang (như setActive).
     if (!this.isVisible(account)) this.data.activeWorkspaceId = account.workspaceId;
     this.changed();
@@ -160,6 +162,7 @@ class AppStore extends EventEmitter {
     this.data.accounts.splice(index, 1);
     if (!this.data.pendingDeletes.includes(id)) this.data.pendingDeletes.push(id);
     if (this.data.activeId === id) this.data.activeId = this.visibleAccounts()[0]?.id ?? null;
+    if (!this.data.accounts.length) this.data.inboxOpen = false; // không còn gì để gom → về màn hình chào
     this.changed();
     return true;
   }
@@ -180,20 +183,6 @@ class AppStore extends EventEmitter {
     const a = list.indexOf(visible[from]);
     const b = list.indexOf(neighbor);
     [list[a], list[b]] = [list[b], list[a]];
-    this.changed();
-  }
-
-  /** Chọn tài khoản; nếu nó không thuộc workspace đang mở thì chuyển sang workspace của nó (hoặc "Tất cả"). */
-  setActive(id) {
-    const account = this.getAccount(id);
-    if (!account) return;
-    let dirty = this.data.activeId !== id;
-    if (!this.isVisible(account)) {
-      this.data.activeWorkspaceId = account.workspaceId;
-      dirty = true;
-    }
-    if (!dirty) return;
-    this.data.activeId = id;
     this.changed();
   }
 

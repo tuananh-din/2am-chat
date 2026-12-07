@@ -44,6 +44,7 @@ function buildState({ store, views, inbox, lock }) {
     accounts: store.accounts.map((account) => publicAccount(account, views)),
     activeId: store.activeId,
     activeWorkspaceId: store.activeWorkspaceId,
+    inboxOpen: store.inboxOpen,
     workspaces: store.workspaces.map((ws) => ({ ...ws, schedule: { ...ws.schedule, days: [...ws.schedule.days] } })),
     quickReplies: store.quickReplies.map((item) => ({ ...item })),
     settings: { ...store.settings },

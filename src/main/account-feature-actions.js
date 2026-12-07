@@ -19,6 +19,13 @@ const sameEndpoint = (next, saved) => next.host === saved.host && next.port === 
 
 function createFeatureActions({ store, views, inbox, scheduler, baseActions, showMainWindow }) {
   let replySeq = 0; // số thứ tự lần trả lời từ Hộp tin gộp; lần mới hơn làm lần cũ đang chờ dừng lại
+  /** Mở / trả lời từ Hộp tin gộp: chỉ cuộc trò chuyện của tin đó là đã đọc (khoá gom accountId|title như giao diện). */
+  const openFromInbox = (entry) => {
+    inbox.markRead({ accountId: entry.accountId, title: String(entry.title || '') });
+    showMainWindow();
+    baseActions.activate(entry.accountId, { markAccountRead: false });
+    scheduler.wake(entry.accountId);
+  };
   const proxyFromInput = (input) => {
     const data = input && typeof input === 'object' ? input : {};
     const proxy = sanitizeProxy({ ...data, passwordEnc: '' });
@@ -76,8 +83,9 @@ function createFeatureActions({ store, views, inbox, scheduler, baseActions, sho
       const reply = store.quickReplies.find((item) => item.id === replyId);
       const wc = views.getWebContents(store.activeId);
       if (!reply) throw new Error('Mẫu tin không còn tồn tại');
-      if (!wc) throw new Error('Hãy mở một tài khoản trước');
       views.setOverlay(false);
+      // Không chèn vào trang đang bị ẩn (vd đang xem Hộp tin gộp): người dùng không thấy chữ đi đâu.
+      if (!wc || views.visibleId() !== store.activeId) throw new Error('Hãy mở một tài khoản trước');
       wc.focus();
       await wc.insertText(reply.text);
     },
@@ -86,17 +94,14 @@ function createFeatureActions({ store, views, inbox, scheduler, baseActions, sho
     openInboxEntry(entryId) {
       const entry = inbox.get(entryId);
       if (!entry || !store.getAccount(entry.accountId)) return;
-      inbox.markRead({ id: entry.id });
-      showMainWindow();
-      baseActions.activate(entry.accountId);
-      scheduler.wake(entry.accountId);
+      openFromInbox(entry);
       views.dispatchNotificationClick(entry.accountId, entry.notificationId);
     },
 
     /**
      * Trả lời từ Hộp tin gộp: mở tài khoản + cuộc trò chuyện của tin mới nhất rồi CHÈN chữ vào ô soạn tin.
      * Người dùng tự bấm gửi. Không chắc chèn đúng chỗ → chép vào clipboard để người dùng tự dán
-     * (bảng đã đóng nên chữ vừa gõ không được mất, kể cả khi tin vừa bị xoá khỏi hộp).
+     * (đã rời Hộp tin gộp nên chữ vừa gõ không được mất, kể cả khi tin vừa bị xoá khỏi hộp).
      * @returns {Promise<{status: 'inserted'|'copied', reason?: string}>}
      */
     async replyFromInbox(entryId, input) {
@@ -111,10 +116,8 @@ function createFeatureActions({ store, views, inbox, scheduler, baseActions, sho
       if (!entry || !store.getAccount(entry.accountId) || !entry.title) return copied('not-opened');
 
       const seq = ++replySeq;
-      showMainWindow();
       views.setOverlay(false); // web view phải hiện thì trang mới focus được ô soạn tin
-      baseActions.activate(entry.accountId); // mở tài khoản = đã xem tin của nó
-      scheduler.wake(entry.accountId);
+      openFromInbox(entry); // rời Hộp tin gộp, mở tài khoản (đánh thức nếu đang ngủ)
       const win = views.getWindow();
       const wc = views.getWebContents(entry.accountId);
       // Người dùng tự bấm/gõ trong trang lúc đang chờ → trang có thể đã sang cuộc trò chuyện khác → dừng.

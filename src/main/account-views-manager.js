@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Quản lý web view của các tài khoản: tạo cho tài khoản đang "thức", huỷ khi ngủ/xoá, đặt vào vùng nội dung,
- * chỉ hiện tài khoản đang chọn (ẩn hết khi có hộp thoại hoặc app đang khoá).
+ * chỉ hiện tài khoản đang chọn (ẩn hết khi có hộp thoại, app đang khoá hoặc đang xem Hộp tin gộp).
  * Badge, favicon, URL cuối cùng được giữ cả khi tài khoản ngủ. Phát 'indicators-changed' khi chúng đổi.
  * Chỉ báo (badge, favicon, lỗi proxy) + thao tác trên trang nằm ở account-views-page-actions.js; popup ở account-child-windows.js.
  */
@@ -139,8 +139,9 @@ class AccountViewsManager extends EventEmitter {
     for (const [id, view] of this.views) view.setBounds(id === this.fullscreenId ? this.getFullBounds() : bounds);
   }
 
+  /** Tài khoản đang hiện web view (null: có hộp thoại, đang khoá hoặc đang xem Hộp tin gộp). */
   visibleId() {
-    return this.overlayVisible || this.locked ? null : this.store.activeId;
+    return this.overlayVisible || this.locked || this.store.inboxOpen ? null : this.store.activeId;
   }
 
   /** Chỉ hiện view của tài khoản đang chọn. */
@@ -153,13 +154,14 @@ class AccountViewsManager extends EventEmitter {
     }
   }
 
-  /** Đưa bàn phím vào trang của tài khoản đang hiện (chỉ khi cửa sổ đang được focus). */
+  /** Bàn phím vào trang đang hiện (cửa sổ phải đang focus); không view nào hiện → về giao diện app (view ẩn vẫn nhận phím). */
   focusActive() {
     const visibleId = this.visibleId();
     const win = this.getWindow();
-    if (!visibleId) return this.focusLockScreen();
+    if (!win || win.isDestroyed() || !win.isFocused()) return;
+    if (!visibleId) return win.webContents.focus();
     const wc = this.getWebContents(visibleId);
-    if (!wc || !win || win.isDestroyed() || !win.isFocused()) return;
+    if (!wc) return;
     wc.focus();
     this.focusedId = visibleId;
   }

@@ -47,7 +47,7 @@ const MAC_EDIT_MENU = {
 
 function buildAppMenu({ store, actions, views, lock, openSettings, isDev, getWindow }) {
   const isMac = process.platform === 'darwin';
-  const activeWc = () => views.getWebContents(store.activeId);
+  const activeWc = () => views.getWebContents(actions.shownAccountId()); // Hộp tin gộp đang mở → null (không đụng trang ẩn)
   // Đang khoá: mọi lệnh của menu bị bỏ qua (trừ Thoát / vai trò hệ thống).
   const guard = (fn) => () => { if (!lock.isLocked) fn(); };
   const openPanel = (channel) => guard(() => {

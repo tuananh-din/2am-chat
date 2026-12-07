@@ -1,10 +1,11 @@
 'use strict';
 /**
- * Vẽ sidebar (chọn workspace, tài khoản: avatar, badge, chấm màu, trạng thái ngủ; Hộp tin gộp, Không làm phiền)
- * và thanh tiêu đề phía trên vùng nội dung (tên, nhãn, proxy, nút mẫu tin + điều hướng).
+ * Vẽ sidebar (mục ghim Hộp tin gộp, chọn workspace, tài khoản: avatar, badge, chấm màu, trạng thái ngủ; Không làm phiền)
+ * và thanh tiêu đề phía trên vùng nội dung (tài khoản: tên, nhãn, proxy, nút điều hướng; Hộp tin gộp: tên + nút của hộp).
  */
 window.Sidebar = (() => {
-  const { el, avatar, badgeText, displayName, visibleAccounts } = window.UI;
+  const { el, avatar, badgeText, displayName, visibleAccounts, svgIcon } = window.UI;
+  const INBOX_ICON = ['M22 12h-6l-2 3h-4l-2-3H2', 'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'];
   // Giữ lại nút đã vẽ theo id: chỉ dựng lại khi dữ liệu của nút đổi, tránh ảnh favicon tải lại và nháy trắng.
   const buttonCache = new Map(); // accountId -> { signature, node }
   let topbarSignature = '';
@@ -53,7 +54,8 @@ window.Sidebar = (() => {
     const accounts = visibleAccounts(state);
     const counts = countByService(state.accounts);
     const nodes = accounts.map((account) => {
-      const options = { active: account.id === state.activeId, showDot: counts[account.serviceId] > 1 };
+      // Đang xem Hộp tin gộp thì không tài khoản nào được tô "đang mở" (web view của nó đang ẩn).
+      const options = { active: account.id === state.activeId && !state.inboxOpen, showDot: counts[account.serviceId] > 1 };
       const signature = JSON.stringify([account, options]);
       const cached = buttonCache.get(account.id);
       if (cached && cached.signature === signature) return cached.node;
@@ -69,6 +71,9 @@ window.Sidebar = (() => {
     const dnd = document.getElementById('dnd-btn');
     dnd.classList.toggle('on', state.settings.dnd);
     dnd.title = state.settings.dnd ? 'Đang bật Không làm phiền — bấm để tắt' : 'Bật Không làm phiền';
+    const inboxNav = document.getElementById('inbox-nav');
+    inboxNav.classList.toggle('active', Boolean(state.inboxOpen));
+    inboxNav.setAttribute('aria-current', state.inboxOpen ? 'page' : 'false');
     const inboxBadge = document.getElementById('inbox-badge');
     inboxBadge.hidden = !state.inboxUnread;
     inboxBadge.textContent = badgeText(state.inboxUnread);
@@ -78,15 +83,31 @@ window.Sidebar = (() => {
     return el('span', { class: `chip ${className || ''}`, text, title: title || null });
   }
 
+  /** Thanh tiêu đề lúc đang xem Hộp tin gộp toàn màn hình. */
+  function inboxTitle(unread) {
+    return [
+      el('span', { class: 'inbox-nav-icon small' }, svgIcon(INBOX_ICON)),
+      el('div', { class: 'topbar-text' }, [
+        el('div', { class: 'topbar-name', text: 'Hộp tin gộp' }),
+        el('div', { class: 'topbar-host', text: unread ? `${unread} tin chưa đọc · tin mới của mọi tài khoản` : 'Tin mới của mọi tài khoản ở một chỗ' })
+      ])
+    ];
+  }
+
   function renderTopbar(state) {
     const title = document.getElementById('topbar-title');
-    const account = state.accounts.find((item) => item.id === state.activeId && (!state.activeWorkspaceId || item.workspaceId === state.activeWorkspaceId));
-    const signature = account
+    const account = state.inboxOpen ? null
+      : state.accounts.find((item) => item.id === state.activeId && (!state.activeWorkspaceId || item.workspaceId === state.activeWorkspaceId));
+    const signature = state.inboxOpen ? `inbox:${state.inboxUnread}` : account
       ? JSON.stringify([account.id, account.name, account.label, account.faviconUrl, account.effectiveUrl, account.proxy, account.proxyError])
       : '';
     if (signature === topbarSignature && title.childElementCount) return;
     topbarSignature = signature;
-    document.getElementById('topbar-actions').hidden = !account;
+    document.getElementById('topbar-actions').hidden = !account && !state.inboxOpen;
+    if (state.inboxOpen) {
+      title.replaceChildren(...inboxTitle(state.inboxUnread));
+      return;
+    }
     if (!account) {
       title.replaceChildren(el('div', { class: 'topbar-brand' }, [
         el('img', { class: 'brand-logo', src: '../assets/brand-mark.svg', alt: '', width: '22', height: '22', draggable: 'false' }),
