@@ -1,0 +1,150 @@
+# Kiến trúc 2AM Chat (v0.2)
+
+(Tên cũ MultiChat. Tên nội bộ giữ nguyên: `multichat-store.json`, `MULTICHAT_USER_DATA`, partition `persist:acc-<id>`.)
+
+## Mô hình tiến trình
+```
+BrowserWindow (cửa sổ chính)
+├── webContents riêng của cửa sổ  → renderer/index.html (sidebar 76px + topbar 48px, lớp phủ, màn hình khoá)
+└── contentView
+    ├── WebContentsView acc-1  (partition persist:acc-1, preload service-preload.js, proxy riêng)
+    ├── WebContentsView acc-2  …   (tài khoản đang ngủ: không có view)
+    └── chỉ view của tài khoản đang chọn được setVisible(true)
+BrowserWindow popup của tài khoản (đăng nhập, gọi video) → cùng partition + preload với tài khoản
+
+BrowserWindow (Cài đặt) → renderer/settings.html
+Tray (khay Windows / số trên thanh menu macOS)
+Relay SOCKS5 cục bộ 127.0.0.1:<port ngẫu nhiên>  ← một relay cho mỗi tài khoản có proxy cần mật khẩu
+```
+- View đặt ở `contentAreaBounds()`; hằng số trong `main-window.js` khớp biến CSS `--sidebar-w`, `--topbar-h`.
+- Renderer mở hộp thoại/bảng → gửi `ui:overlay true` → main ẩn view. App khoá → `views.setLocked(true)` ẩn mọi view
+  + popup (`account-child-windows.js`, mở khoá hiện lại bằng `showInactive`) và chuyển focus bàn phím về giao diện.
+- Giao diện (index.html, settings.html) chạy trong **session mặc định**, bị chặn mạng hoàn toàn
+  (`default-session-network-guard.js`: huỷ mọi request http/https/ws/wss) + CSP `img-src 'self' data:`.
+- `backgroundThrottling: false` để tài khoản đang ẩn (nhưng còn thức) vẫn nhận tin kịp thời.
+
+## Luồng dữ liệu
+```
+AppStore (JSON) ──'changed'──► scheduler.noteActive · views.sync() · menu · badge Dock/taskbar/khay · state xuống UI (gộp)
+views ──'indicators-changed'──► badge + state xuống UI  (badge, favicon, lastUrls giữ trong bộ nhớ, kể cả khi ngủ)
+inbox ──'changed'──► state (inboxUnread) + 'inbox:changed' (gộp chung lần gửi state, trễ 30 ms)
+UI ──invoke──► ipc-handlers(-features) ──► account-actions / account-feature-actions ──► AppStore / views / inbox / lock
+```
+`getState()` = `buildState()` trong `app-state-snapshot.js`: ảnh chụp đầy đủ; proxy chỉ có `hasPassword`, không có mật khẩu.
+
+## Store v2 (`multichat-store.json`)
+`{ version: 2, accounts, activeId, activeWorkspaceId, settings, pendingDeletes, workspaces, quickReplies, security }`
+- Mọi trường qua `store-schema.js` (lọc id `^[a-f0-9]{6,32}$`, màu hex, URL https, giờ HH:MM, giới hạn độ dài).
+- `faviconUrl`: chỉ data URL ảnh base64 ≤ 60 000 ký tự (bản cũ lưu https URL → bị bỏ, tải lại qua proxy).
+- Tài khoản đang mở luôn thuộc workspace đang xem: nhân bản sang workspace khác thì chuyển workspace; chuyển/xoá
+  tài khoản đang mở thì chọn tài khoản đầu tiên còn hiện (hoặc không chọn gì).
+- Account: `id, serviceId, name, url, color, muted, faviconUrl, label, workspaceId, alwaysAwake, hidePreview, proxy`.
+- Proxy: `{ type: none|http|socks5, host, port, username, passwordEnc ('v1:'+base64 safeStorage), blockWebRtc }`.
+- Ghi: file tạm → fsync → rename (0600). Đọc lỗi → sao lưu `.corrupt-<ts>`, không ghi đè.
+
+## Ngủ đông
+- `account-sleep-policy.js` (hàm thuần) → tập tài khoản thức: đang mở + Luôn thức + đang kiểm tra định kỳ luôn thức;
+  còn lại thức nếu dùng trong `sleepAfterMinutes`, ưu tiên gần nhất, tổng ≤ `maxAwake`. Tắt ngủ đông = tất cả thức
+  (trừ tài khoản bấm "Ngủ ngay").
+- `account-sleep-scheduler.js`: tick 30 giây; kiểm tra định kỳ đánh thức lần lượt từng tài khoản ~2 phút
+  (bỏ qua tài khoản người dùng bấm "Ngủ ngay").
+- `views.sync()` tạo/huỷ view theo tập thức; ngủ thì nhớ URL (`lastUrls`), thức lại mở đúng trang đó.
+
+## Proxy
+1. `account-view-factory` dựng view (chưa tải trang) → `failClosed(ses)` (proxy `http://127.0.0.1:9`: mọi request
+   ra Internet đều lỗi) → `applyProxy(ses, …)` → rồi mới `loadURL`. Chỉ sau bước này tài khoản mới vào `proxyReady`;
+   nút Trang chủ (`navigate('home')`) bị từ chối khi chưa sẵn sàng. Áp lỗi → session vẫn bị chặn.
+2. Không mật khẩu: `ses.setProxy({ proxyRules: 'http://host:port' | 'socks5://host:port' })`.
+3. Có mật khẩu: `socks5-auth-relay` mở cổng 127.0.0.1, đăng nhập proxy thật (SOCKS5 RFC1929 hoặc HTTP CONNECT +
+   Basic) → view dùng `socks5://127.0.0.1:<port>`.
+4. Lỗi áp proxy / giải mã mật khẩu (`readProxyPassword` ném lỗi khi có mật khẩu mà không giải mã được, vd sau khi
+   đổi tên app) → `proxyError`, **không tải trang**. WebRTC: `disable_non_proxied_udp` (cả popup).
+5. Đổi proxy → `restartView` (dừng relay cũ, `closeAllConnections`). Nút Kiểm tra dùng partition tạm trong bộ nhớ.
+6. Mỗi lần `applyProxy` có số thế hệ theo key: lần áp cũ chạy dở bị huỷ (`err.stale`), relay vừa mở cho nó bị đóng,
+   không ghi đè cấu hình mới.
+7. Mật khẩu đã lưu chỉ được dùng lại (Lưu / Kiểm tra) khi host + cổng + tài khoản proxy không đổi.
+8. Relay: trình duyệt bỏ kết nối trong lúc chờ upstream → đóng luôn upstream; upstream nhận kết nối rồi im lặng →
+   hết 15 giây thì đóng. Nút Kiểm tra proxy chạy lần lượt (dùng chung partition + relay `test`).
+
+## Thông báo
+1. `service-preload.js` thay `window.Notification` / `showNotification` của trang; icon chuyển thành data URL
+   (blob) hoặc https URL.
+2. `svc:notify` → main xác định tài khoản theo `event.sender` (không tin id trang gửi); tối đa 10 thông báo /
+   10 giây / tài khoản, icon > 400 KB bị bỏ.
+3. `notification-avatar-fetcher` tải ảnh qua session của tài khoản (đi qua proxy): đọc body theo luồng có giới hạn
+   (2 MB ảnh, 256 KB favicon), tối đa 4 lượt tải cùng lúc (còn lại xếp hàng, tối đa 32), hết giờ 2,5 giây (ảnh thông báo)
+   / 8 giây (favicon); thu 96px (hộp thông báo lưu 48px). Cache LRU 200 theo session; lỗi mạng/hết giờ/5xx không cache.
+   Favicon cũng đi đường này, ưu tiên ứng viên PNG → PNG 64px (ICO/SVG không giải mã được thì giữ nguyên nếu nhỏ).
+4. `NotificationDispatcher`: đọc lại tài khoản sau khi tải ảnh (có thể vừa bị xoá/tắt xem trước) → lưu hộp thông báo
+   (nếu bật; ẩn nội dung khi cấm xem trước hoặc app đang khoá) →
+   kiểm tra tắt tiếng / Không làm phiền / lịch workspace → hiện thông báo hệ thống.
+5. Click → hiện cửa sổ, chọn tài khoản, gọi `onclick` của trang (bị chặn khi app khoá).
+
+## Khoá app
+- Mật khẩu: scrypt (N=16384, 32 byte) + salt, so sánh `timingSafeEqual`; sai 5 lần → chờ tăng dần;
+  mỗi lúc chỉ kiểm tra một lần thử (gửi song song không lách được bộ đếm).
+- Touch ID: `systemPreferences.promptTouchID`. Tự khoá: khi mở app, rảnh N phút (`powerMonitor.getSystemIdleTime`),
+  khoá màn hình / ngủ máy.
+- Khi khoá: IPC chỉ cho `state:get`, `lock:unlock`, `lock:touch-id`; menu, khay, click thông báo đều không làm gì;
+  cửa sổ Cài đặt bị đóng; popup tài khoản bị ẩn + bỏ khỏi menu Cửa sổ (kể cả popup mở ra hoặc gọi show() trong lúc
+  khoá; mở khoá hiện lại bằng `showInactive`, popup đang thu nhỏ thì thu nhỏ lại).
+- Focus: khoá chỉ chuyển bàn phím về giao diện khi cửa sổ đang được focus (`webContents.focus()` trên macOS kéo app
+  ra trước); cửa sổ được focus lại thì `focusActive()` làm nốt.
+
+## Kênh IPC
+| Kênh | Chiều | Ghi chú |
+|------|-------|---------|
+| `state:get` | UI → main | ảnh chụp state |
+| `account:activate/add/rename/update/set-muted/move/duplicate/edit/remove-confirm/clear-cache/navigate` | UI → main | id kiểm tra regex |
+| `account:set-proxy/test-proxy/sleep/wake`, `performance:measure` | UI → main | |
+| `workspace:add/update/remove/activate`, `quick-reply:save/remove/insert` | UI → main | |
+| `inbox:list/open/mark-read/clear`, `lock:unlock/touch-id/now/set-password/remove-password` | UI → main | |
+| `settings:update/open`, `storage:measure/open-folder` | UI → main | `settings:update` trả cảnh báo (vd phím tắt bị chiếm) |
+| `ui:overlay`, `account:context-menu`, `workspace:menu`, `ui:taskbar-badge` | UI → main (send) | |
+| `state:changed`, `ui:request-add/edit`, `ui:open-palette/inbox/quick-replies`, `inbox:changed`, `settings:goto` | main → UI | |
+| `svc:notify`, `svc:notify-close` | trang dịch vụ → main | tài khoản xác định theo webContents gửi |
+
+Kênh UI chỉ nhận từ webContents cửa sổ chính / Cài đặt (`isTrustedSender`) và qua cổng khoá.
+
+## Windows
+- Đóng cửa sổ = ẩn xuống khay (tắt được), bóng thông báo lần đầu. Thoát hẳn từ khay/menu.
+- Badge taskbar: renderer vẽ số lên canvas (`taskbar-badge-painter.js`) → `ui:taskbar-badge` → `setOverlayIcon`
+  (main kiểm tra data URL PNG ≤ 20 KB).
+
+## Vòng đời web view (`account-view-events.js`)
+- Badge về 0 trễ 3 giây. Lỗi tải/crash: tự tải lại tối đa 6 lần, trễ gấp đôi (tối đa 5 phút).
+- Video toàn màn hình: view phủ toàn cửa sổ. `beforeunload` bị bỏ qua để Tải lại luôn chạy.
+- Ngủ/xoá: view `close()`, popup `destroy()` (không chờ beforeunload; cả popup bị đóng vì chuyển hướng ra ngoài). Xoá tài khoản: chờ mọi webContents huỷ hẳn
+  (tối đa 3 giây) → xoá dữ liệu phiên + thư mục; id nằm trong `pendingDeletes` tới lần mở app sau dọn nốt.
+- Favicon: `page-favicon-updated` (https hoặc data:image) → tải qua session tài khoản → data URL; lưu store lần đầu.
+
+## Bảo mật
+- Mọi webContents: `contextIsolation`, `sandbox`, không `nodeIntegration`. Giao diện dựng DOM bằng textContent.
+- Cửa sổ giao diện chặn `will-navigate` và popup; CSP chỉ cho script nội bộ, ảnh chỉ `data:`/nội bộ.
+- Popup của trang dịch vụ (kể cả noopener khi ⌘/Ctrl/Shift/chuột giữa + bấm) nhận `webPreferences` của tài khoản
+  (partition, preload, sandbox) qua `overrideBrowserWindowOptions` → không bao giờ rơi vào session mặc định.
+- `POPUP_OPTIONS` ghi đè cứng mọi tuỳ chọn BrowserWindow mà chuỗi features của `window.open` có thể đặt (kiosk,
+  alwaysOnTop, transparent, opacity, frame, closable, focusable, x/y…); khi app khoá popup được tạo với `show: false`.
+- Electron giữ danh sách tên popup chung cho cả app (popup trùng tên được nạp vào cửa sổ cũ) → `account-child-windows`
+  ghi tên popup thuộc tài khoản nào; tài khoản khác mở trùng tên bị từ chối.
+- `safeOpenExternal` chỉ mở http/https/mailto/tel, tối đa 5 link / 10 giây.
+- Quyền trang dịch vụ: notifications, media, ghi clipboard, fullscreen — chỉ cho origin thuộc `accountHosts(account)`.
+- `strictNavigation`: khung chính chỉ điều hướng trong domain dịch vụ + trang đăng nhập chung; tắt cho
+  dịch vụ hay chuyển domain/SSO: Shopee, TikTok Shop, Lazada, Pancake, Outlook, Slack, Teams, Lark, trang tuỳ chỉnh.
+
+## Thêm dịch vụ mới
+Thêm một dòng `svc(...)` vào `SERVICES` trong `src/main/services-catalog.js` (id, tên, URL, màu, nhóm,
+strictNavigation, popupHosts). Badge lạ → regex trong `badge-title-parser.js` + ca test.
+
+## Test
+`npm run check`: cú pháp mọi file + `test-badge-title-parser`, `test-app-store` (v2, workspace của tài khoản đang mở,
+favicon), `test-pure-policies` (ngủ đông, lịch, tìm không dấu), `test-socks5-auth-relay` (proxy giả SOCKS5/HTTP,
+đúng/sai mật khẩu), `test-legacy-user-data-migration` (đổi thư mục MultiChat → 2AM Chat, không xoá dữ liệu).
+`npm run smoke`: chạy app thật, mở từng bảng và mục Cài đặt, in lỗi console, chụp PNG.
+
+## Thương hiệu & icon
+- `scripts/generate-brand-icons.js` (chạy bằng Electron): vẽ logo từ SVG → `build/icon.png` (1024, lưới macOS),
+  `build/icon-win.png` (512, tràn viền → .ico), `src/assets/app-icon.png` (Dock khi chạy dev), icon khay
+  (template đen-trong suốt cho thanh menu macOS, bản màu cho Windows), `src/assets/brand-mark.svg` (logo trong giao diện).
+- Đổi tên app: `legacy-user-data-migration.js` đổi tên thư mục `MultiChat` → `2AM Chat` lúc khởi động (không xoá gì;
+  không đổi được thì dùng tiếp thư mục cũ). appId mới `com.local.twoamchat`.

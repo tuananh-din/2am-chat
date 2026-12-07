@@ -1,0 +1,62 @@
+{
+  "name": "2am-chat",
+  "productName": "2AM Chat",
+  "version": "0.2.0",
+  "description": "Gom nhiều tài khoản Zalo, Messenger, Telegram, WhatsApp, Shopee, TikTok Shop, Gmail… vào một cửa sổ, mỗi tài khoản một phiên riêng, proxy riêng.",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "check": "for f in $(find src -name '*.js'); do node --check \"$f\" || exit 1; done && node scripts/test-badge-title-parser.js && node scripts/test-app-store.js && node scripts/test-pure-policies.js && node scripts/test-socks5-auth-relay.js && node scripts/test-legacy-user-data-migration.js",
+    "smoke": "MULTICHAT_USER_DATA=${MULTICHAT_USER_DATA:-/tmp/multichat-smoke} electron scripts/smoke-capture.js",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.local.twoamchat",
+    "productName": "2AM Chat",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.social-networking",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSCameraUsageDescription": "Dùng camera cho cuộc gọi video trong các ứng dụng chat.",
+        "NSMicrophoneUsageDescription": "Dùng micro cho cuộc gọi và tin nhắn thoại."
+      }
+    },
+    "win": {
+      "icon": "build/icon-win.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "2AM Chat"
+    }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

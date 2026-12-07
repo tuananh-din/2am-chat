@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Cài đặt</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <aside class="settings-nav">
+    <nav id="settings-nav-list" aria-label="Mục cài đặt"></nav>
+    <div class="settings-brand">
+      <img class="brand-logo" src="../assets/brand-mark.svg" alt="" width="30" height="30" draggable="false">
+      <div>
+        <div class="settings-brand-name">2AM Chat</div>
+        <div id="settings-brand-version" class="settings-brand-version"></div>
+      </div>
+    </div>
+  </aside>
+  <main class="settings-content">
+    <div class="content-drag"></div>
+    <div id="settings-section"></div>
+  </main>
+
+  <script src="ui-shared.js"></script>
+  <script src="settings-section-general.js"></script>
+  <script src="settings-section-accounts.js"></script>
+  <script src="settings-section-workspaces.js"></script>
+  <script src="settings-section-quick-replies.js"></script>
+  <script src="settings-section-performance.js"></script>
+  <script src="settings-section-storage.js"></script>
+  <script src="settings-section-security.js"></script>
+  <script src="settings-app.js"></script>
+</body>
+</html>
