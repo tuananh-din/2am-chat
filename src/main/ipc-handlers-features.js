@@ -46,7 +46,11 @@ function registerFeatureIpcHandlers({ store, views, inbox, lock, actions, handle
   handle('inbox:list', () => inbox.list());
   handle('inbox:show', () => actions.showInbox());
   handle('inbox:open', (_event, entryId) => actions.openInboxEntry(asId(entryId)));
-  handle('inbox:reply', (_event, entryId, text) => actions.replyFromInbox(asId(entryId), typeof text === 'string' ? text : ''));
+  handle('inbox:view', (_event, entryId) => actions.viewInboxEntry(asId(entryId)));
+  handle('inbox:close-pane', () => actions.closeInboxPane());
+  handle('inbox:mark-pane-seen', (_event, accountId, title) => {
+    if (isId(accountId) && typeof title === 'string') actions.markPaneConversationSeen(accountId, title);
+  });
   handle('inbox:mark-read', (_event, entryId) => inbox.markRead(isId(entryId) ? { id: entryId } : {}));
   handle('inbox:mark-conversation-read', (_event, accountId, title) => {
     // So khớp đúng tiêu đề đã lưu; accountId sai thì bỏ qua (không được rơi về "đánh dấu tất cả").

@@ -47,10 +47,14 @@ const MAC_EDIT_MENU = {
 
 function buildAppMenu({ store, actions, views, lock, openSettings, isDev, getWindow }) {
   const isMac = process.platform === 'darwin';
-  const activeWc = () => views.getWebContents(actions.shownAccountId()); // Hộp tin gộp đang mở → null (không đụng trang ẩn)
+  // Hộp tin gộp đang mở → trang ở khung phải (chưa chọn cuộc trò chuyện: null, không đụng trang ẩn)
+  const activeWc = () => views.getWebContents(actions.shownAccountId());
   // Đang khoá: mọi lệnh của menu bị bỏ qua (trừ Thoát / vai trò hệ thống).
   const guard = (fn) => () => { if (!lock.isLocked) fn(); };
   const openPanel = (channel) => guard(() => {
+    // Đang ở Hộp tin gộp, bàn phím có thể nằm trong trang ở khung phải → trả về giao diện (vd ⌘⇧U = gõ vào ô tìm).
+    const win = getWindow();
+    if (store.inboxOpen && win && !win.isDestroyed() && win.isFocused()) win.webContents.focus();
     actions.sendToMainWindow(channel);
     getWindow()?.show();
   });

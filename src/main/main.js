@@ -8,7 +8,7 @@ const path = require('path');
 const { app } = require('electron');
 const { AppStore } = require('./app-store');
 const { getService } = require('./services-catalog');
-const { createMainWindow, contentAreaBounds, fullContentBounds } = require('./main-window');
+const { createMainWindow, contentAreaBounds, inboxPaneBounds, fullContentBounds } = require('./main-window');
 const { openSettingsWindow, getSettingsWindow } = require('./settings-window');
 const { AccountViewsManager } = require('./account-views-manager');
 const { AccountSleepScheduler } = require('./account-sleep-scheduler');
@@ -159,12 +159,14 @@ async function bootstrap() {
   ctx.scheduler = new AccountSleepScheduler({
     store,
     isSleeping: (id) => ctx.views.isSleeping(id),
+    getPaneId: () => ctx.views?.inboxPaneAccountId() ?? null,
     onChange: () => ctx.views.sync()
   });
   ctx.views = new AccountViewsManager({
     store,
     getWindow: () => ctx.mainWindow,
     getBounds: () => contentAreaBounds(ctx.mainWindow),
+    getInboxPaneBounds: () => inboxPaneBounds(ctx.mainWindow),
     getFullBounds: () => fullContentBounds(ctx.mainWindow),
     getAwakeSet: () => ctx.scheduler.awakeSet(),
     getProxyPassword: (account) => readProxyPassword(account.proxy)
@@ -172,9 +174,14 @@ async function bootstrap() {
   const { views } = ctx;
   // Giao diện tải lại/crash khi đang mở hộp thoại → đừng để web view bị ẩn mãi. Crash khi đang ở Hộp tin gộp → hiện
   // lại trang tài khoản (tải lại thì giữ: giao diện mới vẽ lại Hộp tin gộp theo state).
-  ctx.mainWindow.webContents.on('did-start-loading', () => views.setOverlay(false));
+  // Giao diện tải lại cũng mất cuộc trò chuyện đang chọn ở Hộp tin gộp → đóng khung phải (không để trang cũ hiện lơ lửng).
+  ctx.mainWindow.webContents.on('did-start-loading', () => {
+    views.setInboxPane(null);
+    views.setOverlay(false);
+  });
   ctx.mainWindow.webContents.on('render-process-gone', () => {
     views.setOverlay(false);
+    views.setInboxPane(null);
     store.setInboxOpen(false);
   });
   ctx.mainWindow.on('focus', () => views.focusActive());
@@ -185,7 +192,6 @@ async function bootstrap() {
     getServiceName: (serviceId) => getService(serviceId).name,
     isLocked: () => lock.isLocked,
     onClick: (accountId, notificationId, title) => {
-      ctx.actions.cancelInboxReply(); // trang sắp mở cuộc trò chuyện khác → không chèn trả lời đang chờ vào đó
       showMainWindow();
       if (!lock.isLocked) ctx.actions.openNotification(accountId, notificationId, title);
     }

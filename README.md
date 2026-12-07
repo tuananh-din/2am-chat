@@ -15,7 +15,7 @@ Bản mới nhất: **[github.com/tuananh-din/2am-chat/releases/latest](https://
 
 | Máy | File |
 |---|---|
-| Windows 10/11 (64-bit) — v0.3.2 | [2AM-Chat-Setup-0.3.2.exe](https://github.com/tuananh-din/2am-chat/releases/download/v0.3.2/2AM-Chat-Setup-0.3.2.exe) |
+| Windows 10/11 (64-bit) — v0.3.3 | [2AM-Chat-Setup-0.3.3.exe](https://github.com/tuananh-din/2am-chat/releases/download/v0.3.3/2AM-Chat-Setup-0.3.3.exe) |
 | Mac chip Apple (M1–M4) — v0.2.0 | [2AM-Chat-0.2.0-arm64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-arm64.dmg) |
 | Mac chip Intel — v0.2.0 | [2AM-Chat-0.2.0-x64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-x64.dmg) |
 
@@ -42,18 +42,19 @@ Bản chưa ký số — lần đầu mở xem mục [Đóng gói](#đóng-gói)
   và chỉ đánh dấu đã đọc cuộc trò chuyện của tin đó trong Hộp tin gộp.
   Mỗi tài khoản tối đa 10 thông báo / 10 giây (trang lỗi hoặc spam không làm ngập máy).
 - **Hộp tin gộp** — mục ghim đầu thanh bên (có số chưa đọc), mở bằng ⌘⇧U / Ctrl+Shift+U, menu ứng dụng hoặc ⌘K.
-  Trang toàn màn hình: tin thông báo của mọi tài khoản, gom theo cuộc trò chuyện (tài khoản + người gửi/nhóm),
-  có số chưa đọc, tìm không dấu, lọc theo tài khoản. Nút trên thanh tiêu đề: "Đánh dấu đã đọc", "Xoá hết" (có xác nhận).
-  Chọn một cuộc trò chuyện để xem luồng tin, rồi **trả lời**: app rời trang, mở đúng cuộc trò chuyện và chèn chữ vào ô chat —
-  bạn tự kiểm tra và bấm gửi. Không chèn được thì chép vào clipboard và báo dán thủ công. Bấm tài khoản khác thì trang
-  vẫn giữ cuộc trò chuyện đang chọn và nháp trả lời. Lưu trên máy (cài đặt "Lưu tin vào Hộp tin gộp"; 500 tin / 30 ngày).
+  **Chia đôi màn hình**: bên trái là tin thông báo của mọi tài khoản, gom theo cuộc trò chuyện (tài khoản + người gửi/nhóm),
+  có số chưa đọc, tìm không dấu, lọc theo tài khoản. Chọn một cuộc trò chuyện → **trang chat thật** của tài khoản mở ở bên phải,
+  đúng cuộc trò chuyện đó: đọc toàn bộ đoạn chat (cả tin bạn gửi, lịch sử, ảnh) và **gõ, gửi tin ngay tại đó**. Nút
+  "Mở toàn màn hình" để rời Hộp tin gộp. Nút trên thanh tiêu đề: "Đánh dấu đã đọc", "Xoá hết" (có xác nhận).
+  Bấm tài khoản khác rồi quay lại thì vẫn giữ cuộc trò chuyện đang mở. Danh sách lưu trên máy
+  (cài đặt "Lưu tin vào Hộp tin gộp"; 500 tin / 30 ngày).
   Giới hạn: xem mục [Giới hạn hiện tại](#giới-hạn-hiện-tại).
 - Không làm phiền, tắt/ẩn nội dung theo tài khoản, lịch tập trung theo workspace (vd chỉ báo T2–T6 8:00–17:30).
 
 **Tổ chức & tốc độ**
 - Workspace (tách việc / nhà / từng shop), đổi nhanh ở đầu thanh bên.
 - Bảng lệnh ⌘K: nhảy tới tài khoản, workspace, người gửi gần đây, mẫu tin, lệnh — tìm không dấu.
-- Mẫu tin nhắn nhanh (⌘J): chèn vào ô chat đang mở, người dùng tự kiểm tra và bấm gửi.
+- Mẫu tin nhắn nhanh (⌘J): chèn vào ô chat đang mở (kể cả trang ở khung phải Hộp tin gộp), người dùng tự kiểm tra và bấm gửi.
 - Ngủ đông (mặc định tắt): tài khoản lâu không mở tự nhả RAM, giới hạn số tài khoản thức, kiểm tra định kỳ,
   mở lại về đúng trang cũ. Xem RAM từng tài khoản trong Cài đặt → Ngủ đông & RAM.
 
@@ -89,13 +90,9 @@ Chế độ dev (thêm menu mở DevTools cho giao diện):
 npm run dev
 ```
 Kiểm tra cú pháp + test (badge, lưu cấu hình v2 + workspace + favicon, ngủ đông, lịch workspace, tìm không dấu,
-relay proxy, chuyển thư mục dữ liệu khi đổi tên app, Hộp tin gộp, trang Hộp tin gộp: web view ẩn, bàn phím, mở/đánh dấu đã đọc):
+relay proxy, chuyển thư mục dữ liệu khi đổi tên app, Hộp tin gộp, trang Hộp tin gộp: khung phải, bàn phím, mở/đánh dấu đã đọc):
 ```bash
 npm run check
-```
-Kiểm thử đường trả lời của Hộp tin gộp trong cửa sổ Electron thật (không cần mạng, không mở dịch vụ thật):
-```bash
-npm run test:electron
 ```
 Chạy thử tự động: mở app với thư mục dữ liệu riêng, mở lần lượt ⌘K / Hộp tin gộp / mẫu tin và từng mục
 Cài đặt, chụp ra PNG rồi thoát (không đụng dữ liệu thật):
@@ -139,7 +136,6 @@ src/
 │   ├── account-sleep-policy.js + account-sleep-scheduler.js        # Ngủ đông
 │   ├── account-proxy.js + socks5-auth-relay.js + socket-reader.js + secret-box.js   # Proxy
 │   ├── notification-dispatcher.js + notification-inbox-store.js + notification-avatar-fetcher.js   # Thông báo + Hộp tin gộp
-│   ├── inbox-reply-inserter.js          # Trả lời từ Hộp tin gộp: mở cuộc trò chuyện rồi chèn chữ (không tự gửi)
 │   ├── app-lock-controller.js / global-hotkey.js / tray-indicator.js / unread-indicators.js
 │   ├── workspace-schedule.js / process-memory-usage.js / storage-usage.js
 │   ├── ipc-handlers.js + ipc-handlers-features.js + app-state-snapshot.js
@@ -197,12 +193,12 @@ File cấu hình hỏng được sao lưu `.corrupt-<thời gian>`, không mất
 - Khoá app chỉ che giao diện; dữ liệu trên đĩa không mã hoá thêm. Cookie chưa mã hoá bằng Keychain
   (cần fuse `EnableCookieEncryption` qua `@electron/fuses`, chưa làm).
 - Tài khoản đang ngủ không nhận tin/thông báo (vì vậy ngủ đông mặc định tắt).
-- Hộp tin gộp chỉ có tin bắn ra **khi app đang chạy**; không đồng bộ lịch sử. Nội dung là phần xem trước của thông báo
-  (có thể bị cắt). Tin ẩn nội dung (không có tên người gửi) chỉ xem và mở cuộc trò chuyện, không trả lời được.
-- Trả lời: app chỉ chèn chữ khi trang còn giữ thông báo và focus được ô soạn tin. Trang vừa tải lại, thông báo đã hết hạn
-  hoặc không tìm thấy ô chat → chép vào clipboard, bạn tự mở cuộc trò chuyện và dán. Việc mở đúng cuộc trò chuyện tuỳ từng web app.
+- Danh sách bên trái của Hộp tin gộp chỉ có tin bắn thông báo **khi app đang chạy** (phần xem trước, có thể bị cắt);
+  đoạn chat đầy đủ xem trong trang bên phải.
+- Mở đúng cuộc trò chuyện nhờ thông báo trang còn giữ: trang vừa tải lại / vừa thức dậy thì không còn thông báo đó →
+  trang hiện ở màn hình hiện tại, bạn tự chọn người trong trang. Việc mở đúng cuộc trò chuyện tuỳ từng web app.
 - Hộp tin gộp gom theo tên người gửi/nhóm: hai người trùng tên (hoặc dịch vụ dùng tiêu đề thông báo chung chung) bị gom chung
-  một cuộc trò chuyện, và trả lời luôn mở cuộc trò chuyện của tin **mới nhất** — luôn kiểm tra đúng người rồi mới bấm gửi.
+  một cuộc trò chuyện, và luôn mở cuộc trò chuyện của tin **mới nhất** — nhìn tên trong trang trước khi gửi.
 - Badge đọc từ tiêu đề trang; dịch vụ không đưa số tin vào tiêu đề thì không có badge.
 - Nhóm Bán hàng/Công việc chưa thử hết với tài khoản thật (nhãn "Thử nghiệm").
 - Google đôi khi chặn đăng nhập trong trình duyệt nhúng.

@@ -1,26 +1,21 @@
 'use strict';
 /**
  * Thao tác cho các tính năng mở rộng: sửa tài khoản, nhân bản, proxy, ngủ/đánh thức, workspace,
- * mẫu tin trả lời nhanh, mở mục / trả lời từ Hộp tin gộp. Dùng chung cho IPC, menu chuột phải, khay hệ thống.
+ * mẫu tin trả lời nhanh, xem / mở cuộc trò chuyện từ Hộp tin gộp. Dùng chung cho IPC, menu chuột phải, khay hệ thống.
  */
-const { clipboard } = require('electron');
-const { sanitizeProxy, LIMITS } = require('./store-schema');
+const { sanitizeProxy } = require('./store-schema');
 const { encryptSecret, readProxyPassword } = require('./secret-box');
 const { testProxy } = require('./account-proxy');
-const { insertReplyIntoConversation } = require('./inbox-reply-inserter');
 
 const MAX_PROXY_PASSWORD = 255;
-/** Thao tác của người dùng trong trang (sự kiện 'input-event' của webContents) làm dừng việc chèn trả lời đang chờ. */
-const USER_INPUT_TYPES = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'touchStart']);
 const KEEP_PASSWORD_ERROR = 'Đã đổi địa chỉ, cổng hoặc tài khoản proxy — hãy nhập lại mật khẩu.';
 
 /** Mật khẩu đã lưu chỉ được dùng lại cho đúng proxy cũ (không gửi nó tới một máy chủ khác vừa nhập). */
 const sameEndpoint = (next, saved) => next.host === saved.host && next.port === saved.port && next.username === saved.username;
 
 function createFeatureActions({ store, views, inbox, scheduler, baseActions, showMainWindow }) {
-  let replySeq = 0; // số thứ tự lần trả lời từ Hộp tin gộp; lần mới hơn làm lần cũ đang chờ dừng lại
   /**
-   * Mở / trả lời từ Hộp tin gộp, bấm thông báo hệ thống: chỉ cuộc trò chuyện của tin đó là đã đọc (khoá gom
+   * Mở toàn màn hình từ Hộp tin gộp, bấm thông báo hệ thống: chỉ cuộc trò chuyện của tin đó là đã đọc (khoá gom
    * accountId|title như giao diện) — các khách khác cùng tài khoản vẫn giữ số chưa đọc. Rời Hộp tin gộp, mở tài khoản.
    */
   const openFromInbox = (entry) => {
@@ -81,19 +76,58 @@ function createFeatureActions({ store, views, inbox, scheduler, baseActions, sho
       store.updateAccount(id, { workspaceId: workspaceId || null });
     },
 
-    /** Chèn mẫu tin vào ô đang nhập của tài khoản đang mở. Người dùng tự bấm gửi (không tự động gửi). */
+    /**
+     * Chèn mẫu tin vào ô đang nhập của trang đang hiện (tài khoản đang mở, hoặc khung phải Hộp tin gộp).
+     * Người dùng tự bấm gửi (không tự động gửi).
+     */
     async insertQuickReply(replyId) {
       const reply = store.quickReplies.find((item) => item.id === replyId);
-      const wc = views.getWebContents(store.activeId);
+      const id = baseActions.shownAccountId();
+      const wc = views.getWebContents(id);
       if (!reply) throw new Error('Mẫu tin không còn tồn tại');
       views.setOverlay(false);
-      // Không chèn vào trang đang bị ẩn (vd đang xem Hộp tin gộp): người dùng không thấy chữ đi đâu.
-      if (!wc || views.visibleId() !== store.activeId) throw new Error('Hãy mở một tài khoản trước');
+      // Không chèn vào trang đang bị ẩn (vd Hộp tin gộp chưa mở cuộc trò chuyện nào): người dùng không thấy chữ đi đâu.
+      if (!id || !wc || views.visibleId() !== id) {
+        throw new Error(store.inboxOpen ? 'Hãy chọn một cuộc trò chuyện trước' : 'Hãy mở một tài khoản trước');
+      }
       wc.focus();
       await wc.insertText(reply.text);
     },
 
-    /** Bấm một mục trong Hộp tin gộp: mở đúng tài khoản (đánh thức nếu đang ngủ) và báo trang mở cuộc trò chuyện. */
+    /**
+     * Chọn một cuộc trò chuyện trong Hộp tin gộp: trang chat của tài khoản hiện ở khung phải (đánh thức nếu đang ngủ),
+     * trang được báo mở cuộc trò chuyện của tin. Người dùng đọc toàn bộ đoạn chat và gửi tin ngay trong trang.
+     * Không còn ở Hộp tin gộp (vd vừa bấm tài khoản khác) thì bỏ qua: không kéo người dùng quay lại.
+     * @returns {Promise<{opened: boolean}>} opened false = trang không chuyển cuộc trò chuyện (đã mất thông báo) →
+     *   giao diện cảnh báo người dùng tự chọn đúng người trong trang trước khi gửi.
+     */
+    async viewInboxEntry(entryId) {
+      const entry = inbox.get(entryId);
+      if (!store.inboxOpen || !entry || !store.getAccount(entry.accountId)) return { opened: false };
+      inbox.markRead({ accountId: entry.accountId, title: String(entry.title || '') });
+      // Đặt khung trước rồi mới đánh thức: tài khoản ở khung phải luôn được thức (scheduler getPaneId), nên sync()
+      // của wake tạo view ngay cả khi giới hạn số tài khoản thức đã đầy, rồi hiện + focus nó.
+      views.setInboxPane(entry.accountId);
+      scheduler.wake(entry.accountId);
+      return { opened: await views.dispatchNotificationClick(entry.accountId, entry.notificationId) };
+    },
+
+    /**
+     * Tin mới tới đúng cuộc trò chuyện đang mở ở khung phải → coi như đã đọc, chỉ khi người dùng đang nhìn nó
+     * (trang đó đang hiện, cửa sổ đang focus — bàn phím thường nằm trong trang nên giao diện không tự biết được).
+     */
+    markPaneConversationSeen(accountId, title) {
+      const win = views.getWindow();
+      if (views.visibleId() !== accountId || !store.inboxOpen || !win || win.isDestroyed() || !win.isFocused()) return;
+      inbox.markRead({ accountId, title });
+    },
+
+    /** Hộp tin gộp không còn cuộc trò chuyện nào được chọn (vd vừa xoá hết) → đóng khung phải. */
+    closeInboxPane() {
+      views.setInboxPane(null);
+    },
+
+    /** Nút "Mở toàn màn hình" ở Hộp tin gộp: mở đúng tài khoản (đánh thức nếu đang ngủ) và báo trang mở cuộc trò chuyện. */
     openInboxEntry(entryId) {
       const entry = inbox.get(entryId);
       if (!entry || !store.getAccount(entry.accountId)) return;
@@ -106,52 +140,6 @@ function createFeatureActions({ store, views, inbox, scheduler, baseActions, sho
       if (!store.getAccount(accountId)) return;
       openFromInbox({ accountId, title });
       views.dispatchNotificationClick(accountId, notificationId);
-    },
-
-    /**
-     * Trả lời từ Hộp tin gộp: mở tài khoản + cuộc trò chuyện của tin mới nhất rồi CHÈN chữ vào ô soạn tin.
-     * Người dùng tự bấm gửi. Không chắc chèn đúng chỗ → chép vào clipboard để người dùng tự dán
-     * (đã rời Hộp tin gộp nên chữ vừa gõ không được mất, kể cả khi tin vừa bị xoá khỏi hộp).
-     * @returns {Promise<{status: 'inserted'|'copied', reason?: string}>}
-     */
-    async replyFromInbox(entryId, input) {
-      const text = String(input ?? '').trim().slice(0, LIMITS.replyText);
-      if (!text) throw new Error('Hãy nhập nội dung trả lời');
-      const copied = (reason) => {
-        clipboard.writeText(text);
-        return { status: 'copied', reason };
-      };
-      const entry = inbox.get(entryId);
-      // Tiêu đề rỗng = trang ẩn nội dung → không biết người nhận (giao diện đã chặn, đây là chốt chặn cuối).
-      if (!entry || !store.getAccount(entry.accountId) || !entry.title) return copied('not-opened');
-
-      const seq = ++replySeq;
-      views.setOverlay(false); // web view phải hiện thì trang mới focus được ô soạn tin
-      openFromInbox(entry); // rời Hộp tin gộp, mở tài khoản (đánh thức nếu đang ngủ)
-      const win = views.getWindow();
-      const wc = views.getWebContents(entry.accountId);
-      // Người dùng tự bấm/gõ trong trang lúc đang chờ → trang có thể đã sang cuộc trò chuyện khác → dừng.
-      let touched = false;
-      const onInput = (_event, inputEvent) => { if (USER_INPUT_TYPES.has(inputEvent.type)) touched = true; };
-      if (wc) wc.on('input-event', onInput);
-      // Chỉ chèn khi người dùng vẫn đang nhìn đúng tài khoản này (không mở bảng khác, không khoá app, cửa sổ còn focus)
-      // và chưa bấm trả lời lần nữa — lần mới hơn huỷ lần cũ (không chèn chữ của tin X vào cuộc trò chuyện Y).
-      const isStillTarget = () => !touched && seq === replySeq && views.visibleId() === entry.accountId
-        && Boolean(win) && !win.isDestroyed() && win.isFocused();
-      let result;
-      try {
-        result = await insertReplyIntoConversation(wc, entry.notificationId, text, { isStillTarget });
-      } catch {
-        result = 'insert-failed'; // trang vừa điều hướng / bị huỷ giữa chừng
-      } finally {
-        if (wc && !wc.isDestroyed()) wc.removeListener('input-event', onInput);
-      }
-      return result === 'inserted' ? { status: 'inserted' } : copied(result);
-    },
-
-    /** Người dùng tự mở cuộc trò chuyện khác (bấm thông báo hệ thống…) → lần trả lời đang chờ dừng lại. */
-    cancelInboxReply() {
-      replySeq += 1;
     }
   };
   return actions;

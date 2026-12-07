@@ -13,10 +13,11 @@ const CHECK_AWAKE_MS = 2 * 60 * 1000;
 
 class AccountSleepScheduler {
   /**
-   * @param {{store: object, isSleeping: (id: string) => boolean, onChange: () => void}} deps
+   * @param {{store: object, isSleeping: (id: string) => boolean, onChange: () => void, getPaneId?: () => string|null}} deps
+   *   getPaneId: tài khoản đang mở ở khung phải Hộp tin gộp — luôn thức như tài khoản đang mở.
    */
-  constructor({ store, isSleeping, onChange }) {
-    Object.assign(this, { store, isSleeping, onChange });
+  constructor({ store, isSleeping, onChange, getPaneId = () => null }) {
+    Object.assign(this, { store, isSleeping, onChange, getPaneId });
     this.lastActiveAt = new Map();
     this.checking = new Map(); // accountId -> hết hạn kiểm tra (ms)
     this.forcedAsleep = new Set();
@@ -49,7 +50,7 @@ class AccountSleepScheduler {
       lastActiveAt: this.lastActiveAt,
       now: Date.now(),
       settings: this.store.settings,
-      checkingIds: new Set(this.checking.keys()),
+      checkingIds: new Set([...this.checking.keys(), this.getPaneId()].filter(Boolean)),
       forcedAsleep: this.forcedAsleep
     });
   }
@@ -66,7 +67,7 @@ class AccountSleepScheduler {
   }
 
   sleep(id) {
-    if (!id || id === this.store.activeId) return;
+    if (!id || id === this.store.activeId || id === this.getPaneId()) return;
     this.forcedAsleep.add(id);
     this.lastActiveAt.set(id, 0);
     this.checking.delete(id);
@@ -76,6 +77,7 @@ class AccountSleepScheduler {
   tick() {
     const now = Date.now();
     this.noteActive(this.store.activeId);
+    this.noteActive(this.getPaneId());
     for (const [id, until] of this.checking) if (now >= until || !this.store.getAccount(id)) this.checking.delete(id);
     this.runPeriodicCheck(now);
     this.onChange();

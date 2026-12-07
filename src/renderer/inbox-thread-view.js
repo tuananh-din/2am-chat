@@ -1,12 +1,13 @@
 'use strict';
 /**
- * Hộp tin gộp — cột phải: luồng tin của một cuộc trò chuyện (bong bóng cũ → mới) + ô trả lời nhanh.
- * Trả lời = app mở đúng cuộc trò chuyện trong trang rồi CHÈN chữ; người dùng tự kiểm tra và bấm gửi.
- * Nháp được giữ theo từng cuộc trò chuyện (tới khi khoá app); chữ đã giao đi trả lời thì xoá khỏi ô.
+ * Hộp tin gộp — cột phải (chia đôi màn hình): dải tiêu đề cuộc trò chuyện + khung trang chat thật.
+ * Main đặt web view của tài khoản đè lên khung .inbox-pane-slot (main-window.js inboxPaneBounds — chiều cao dải
+ * tiêu đề phải khớp INBOX_PANE_HEADER), nên người dùng đọc toàn bộ đoạn chat và gửi tin ngay trong trang.
+ * Chữ trong khung chỉ hiện khi trang chưa phủ lên; proxy lỗi / trang không tự mở được cuộc trò chuyện → cảnh báo ở dải tiêu đề.
+ * Tài khoản đã xoá thì không còn trang: hiện các tin đã lưu từ thông báo (chỉ xem).
  */
 window.InboxThreadView = (() => {
   const { el, avatar, displayName } = window.UI;
-  const MAX_REPLY = 2000; // khớp LIMITS.replyText (src/main/store-schema.js)
   const HIDDEN_TITLE = 'Tin nhắn mới (nội dung bị ẩn)';
 
   /** "14:05" nếu trong hôm nay, không thì "12/11 14:05". */
@@ -25,114 +26,75 @@ window.InboxThreadView = (() => {
   }
 
   /**
-   * @param {{onOpen: (conversation: object) => void, onReply: (conversation: object, text: string) => void}} handlers
-   * @returns {{node: HTMLElement, show: Function, clear: Function, insertText: (text: string) => boolean,
-   *   restoreDraft: (conversation: object, text: string) => void, focusDraft: () => boolean}}
+   * Dòng phụ dưới tên: tên tài khoản, hoặc cảnh báo (đè lên vì trang trắng / sai người là điều cần thấy trước khi gửi).
+   * @returns {{text: string, warn: boolean}}
    */
-  function create({ onOpen, onReply }) {
-    const drafts = new Map(); // khoá cuộc trò chuyện -> nháp đang gõ
-    let current = null;
-    let canReply = false;
-    const shortcut = window.api.platform === 'darwin' ? '⌘↩' : 'Ctrl+Enter';
-    const head = el('div', { class: 'thread-head' });
+  function subline(conversation, account, openFailed) {
+    if (!account) return { text: 'Tài khoản đã xoá — chỉ còn tin đã lưu', warn: false };
+    if (account.proxyError) return { text: `${account.proxyError} — sửa proxy trong "Sửa tài khoản"`, warn: true };
+    if (openFailed) {
+      const who = conversation.title ? `“${conversation.title}”` : 'đúng người';
+      return { text: `Trang chưa tự mở được cuộc trò chuyện — chọn ${who} trong trang trước khi gửi`, warn: true };
+    }
+    return { text: displayName(account), warn: false };
+  }
+
+  /**
+   * @param {{onOpenFull: (conversation: object) => void}} handlers onOpenFull: rời Hộp tin gộp, mở tài khoản toàn màn hình
+   * @returns {{node: HTMLElement, show: Function, clear: Function, setOpenFailed: (key: string, failed: boolean) => void}}
+   */
+  function create({ onOpenFull }) {
+    let currentKey = '';
+    let failedKey = ''; // cuộc trò chuyện mà trang không tự mở được (main báo opened: false)
+    let last = null; // {conversation, account} lần vẽ gần nhất (vẽ lại dải tiêu đề khi đổi cảnh báo)
+    const head = el('div', { class: 'thread-head inbox-pane-head' });
+    const slot = el('div', { class: 'inbox-pane-slot' });
     const messages = el('div', { class: 'thread-messages' });
-    const input = el('textarea', {
-      class: 'text-input', rows: '3', maxlength: String(MAX_REPLY), 'aria-label': 'Nội dung trả lời', placeholder: `Nhập trả lời… (${shortcut} để chèn)`
-    });
-    const send = el('button', { class: 'btn primary', type: 'button', text: 'Chèn vào ô chat' });
-    const hint = el('div', { class: 'hint' });
-    const composer = el('div', { class: 'thread-composer' }, [input, el('div', { class: 'thread-composer-actions' }, [hint, send])]);
-    const empty = el('div', { class: 'thread-empty', text: 'Chọn một cuộc trò chuyện để xem tin và trả lời nhanh.' });
+    const empty = el('div', { class: 'thread-empty', text: 'Chọn một cuộc trò chuyện — trang chat của tài khoản sẽ mở ở đây để bạn đọc và trả lời trực tiếp.' });
     const node = el('section', { class: 'inbox-thread' }, [empty]);
 
-    const syncSendButton = () => { send.disabled = !canReply || !input.value.trim(); };
-    const submit = () => {
-      const text = input.value.trim();
-      if (!current || !canReply || !text) return;
-      // Chữ đã giao cho main (chèn vào ô chat, hoặc chép clipboard nếu không chèn được) → quay lại không thấy chữ cũ.
-      drafts.delete(current.key);
-      input.value = '';
-      syncSendButton();
-      onReply(current, text);
-    };
-
-    input.addEventListener('input', () => {
-      if (current) drafts.set(current.key, input.value);
-      syncSendButton();
-    });
-    input.addEventListener('keydown', (event) => {
-      if (event.isComposing) return; // đang gõ bộ gõ (IME): phím thuộc về bộ gõ
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        submit();
-      } else if (event.key === 'Escape') {
-        input.blur(); // rời ô trả lời, nháp vẫn giữ
-      }
-    });
-    send.addEventListener('click', submit);
-
-    /** Hiện (hoặc vẽ lại khi có tin mới) một cuộc trò chuyện; cùng cuộc trò chuyện thì giữ nguyên chữ đang gõ. */
+    /** Hiện (hoặc vẽ lại khi có tin mới / state đổi) một cuộc trò chuyện. account undefined = tài khoản đã xoá. */
     function show(conversation, account) {
-      const switched = !current || current.key !== conversation.key;
-      current = conversation;
-      canReply = Boolean(conversation.title && account);
+      const switched = currentKey !== conversation.key;
+      currentKey = conversation.key;
+      last = { conversation, account };
+      const sub = subline(conversation, account, failedKey === conversation.key);
       head.replaceChildren(
         conversation.icon ? el('img', { class: 'inbox-icon', src: conversation.icon, alt: '' }) : avatar(account || { serviceName: '?' }, 34),
         el('div', { class: 'thread-title' }, [
           el('div', { class: 'thread-name', text: conversation.title || HIDDEN_TITLE }),
-          el('div', { class: 'thread-account', text: account ? displayName(account) : 'Tài khoản đã xoá' })
+          el('div', { class: sub.warn ? 'thread-account warn' : 'thread-account', text: sub.text, title: sub.text })
         ]),
-        el('button', { class: 'btn', type: 'button', text: 'Mở cuộc trò chuyện', disabled: !account, onclick: () => onOpen(conversation) })
+        account ? el('button', {
+          class: 'btn', type: 'button', text: 'Mở toàn màn hình', title: 'Rời Hộp tin gộp, mở tài khoản này', onclick: () => onOpenFull(conversation)
+        }) : null
       );
+      if (account) {
+        slot.textContent = `Đang mở trang của ${displayName(account)}…`; // chỉ thấy khi trang chưa phủ lên
+        if (node.lastChild !== slot) node.replaceChildren(head, slot);
+        return;
+      }
       // Có tin mới khi đang đọc tin cũ (đã cuộn lên) thì giữ nguyên chỗ đang đọc; chỉ tự cuộn xuống khi đang ở cuối.
       const atBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
       messages.replaceChildren(...conversation.messages.map(bubble));
-      if (switched) input.value = drafts.get(conversation.key) || '';
-      input.disabled = !canReply;
-      // Cùng tên có thể là nhiều cuộc trò chuyện: nói rõ app mở cuộc trò chuyện của tin MỚI NHẤT.
-      hint.textContent = conversation.title
-        ? `App mở cuộc trò chuyện của tin lúc ${messageTime(conversation.latest.time)} rồi chèn chữ vào ô chat — bạn tự kiểm tra và bấm gửi.`
-        : 'Nội dung bị ẩn nên không biết người nhận — bấm "Mở cuộc trò chuyện" rồi trả lời trong trang.';
-      syncSendButton();
-      if (node.firstChild === empty) node.replaceChildren(head, messages, composer);
+      if (node.lastChild !== messages) node.replaceChildren(head, messages);
       if (switched || atBottom) messages.scrollTop = messages.scrollHeight;
-      if (switched && canReply) input.focus();
     }
 
     function clear() {
-      current = null;
-      canReply = false;
+      currentKey = '';
+      last = null;
       node.replaceChildren(empty);
     }
 
-    /** Chèn chữ (mẫu tin ⌘J) vào ô trả lời tại con trỏ. false = chưa chọn cuộc trò chuyện trả lời được. */
-    function insertText(text) {
-      if (!current || !canReply) return false;
-      input.focus();
-      input.setRangeText(String(text), input.selectionStart, input.selectionEnd, 'end');
-      if (input.value.length > MAX_REPLY) input.value = input.value.slice(0, MAX_REPLY);
-      drafts.set(current.key, input.value);
-      syncSendButton();
-      return true;
+    /** Main báo trang có / không tự mở được cuộc trò chuyện `key` → vẽ lại dải tiêu đề nếu nó đang hiện. */
+    function setOpenFailed(key, failed) {
+      if (failed) failedKey = key;
+      else if (failedKey === key) failedKey = '';
+      if (last && last.conversation.key === key) show(last.conversation, last.account);
     }
 
-    /** Trả lời không chèn được (lỗi IPC, hoặc main báo chưa chèn) → trả chữ về nháp của cuộc trò chuyện đó, không làm mất. */
-    function restoreDraft(conversation, text) {
-      if (current && current.key === conversation.key && !input.value) {
-        input.value = text;
-        syncSendButton();
-      }
-      if (!drafts.get(conversation.key)) drafts.set(conversation.key, text);
-    }
-
-    /** Còn nháp ở cuộc trò chuyện đang chọn → đưa con trỏ vào ô trả lời (true). */
-    function focusDraft() {
-      if (!current || !canReply || !input.value) return false;
-      input.focus();
-      return true;
-    }
-
-    return { node, show, clear, insertText, restoreDraft, focusDraft };
+    return { node, show, clear, setOpenFailed };
   }
 
   return { create };

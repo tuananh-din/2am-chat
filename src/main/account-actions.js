@@ -40,12 +40,15 @@ function createAccountActions({ store, views, notifier, inbox, getWindow, showMa
       else store.setActive(id);
     },
 
-    /** Tài khoản có trang đang hiện để thao tác (tải lại, điều hướng, phóng to…); null khi đang xem Hộp tin gộp. */
+    /**
+     * Tài khoản có trang đang hiện để thao tác (tải lại, điều hướng, phóng to, chèn mẫu tin…). Ở Hộp tin gộp: trang
+     * của cuộc trò chuyện đang mở ở khung phải; chưa chọn cuộc trò chuyện nào thì null (không đụng trang bị ẩn).
+     */
     shownAccountId() {
-      return store.inboxOpen ? null : store.activeId;
+      return store.inboxOpen ? views.inboxPaneAccountId() : store.activeId;
     },
 
-    /** Hộp tin gộp toàn màn hình (mục ghim đầu thanh bên, ⌘⇧U): ẩn web view, bàn phím về giao diện app. */
+    /** Hộp tin gộp (mục ghim đầu thanh bên, ⌘⇧U): danh sách + trang chat của cuộc trò chuyện đang chọn ở khung phải. */
     showInbox() {
       store.setInboxOpen(true);
     },
@@ -87,7 +90,7 @@ function createAccountActions({ store, views, notifier, inbox, getWindow, showMa
       views.reload(id);
     },
 
-    /** Đang ở Hộp tin gộp thì không làm gì: không tải lại / điều hướng trang bị ẩn (mất chữ đang gõ mà không thấy). */
+    /** Chỉ thao tác trên trang đang hiện: không tải lại / điều hướng trang bị ẩn (mất chữ đang gõ mà không thấy). */
     navigateActive(action) {
       const account = store.getAccount(actions.shownAccountId());
       if (!account) return;

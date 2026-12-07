@@ -1,11 +1,12 @@
 'use strict';
 /**
- * Hộp tin gộp toàn màn hình (mục ghim đầu thanh bên, ⌘⇧U / Ctrl+Shift+U): tin của mọi tài khoản gom theo cuộc
- * trò chuyện (cột trái, mỗi dòng: inbox-conversation-row.js), luồng tin + trả lời nhanh (cột phải, inbox-thread-view.js).
- * Tìm không dấu, lọc theo tài khoản.
- * - Main giữ cờ state.inboxOpen (ẩn web view tài khoản); trang chỉ hiện/ẩn theo cờ đó (update mỗi lần state đổi).
- * - Dựng một lần rồi giữ cuộc trò chuyện đang chọn + nháp khi chuyển qua lại tài khoản; app khoá thì gỡ hẳn khỏi DOM.
- * Nguồn dữ liệu là thông báo các trang đã bắn ra (lưu trên máy), nên chỉ có tin người khác gửi tới.
+ * Hộp tin gộp chia đôi màn hình (mục ghim đầu thanh bên, ⌘⇧U / Ctrl+Shift+U): tin của mọi tài khoản gom theo cuộc
+ * trò chuyện (cột trái, mỗi dòng: inbox-conversation-row.js); chọn một cuộc trò chuyện → trang chat thật của tài khoản
+ * mở ở cột phải (inbox-thread-view.js), đọc toàn bộ đoạn chat và gửi tin ngay trong trang. Tìm không dấu, lọc theo tài khoản.
+ * - Main giữ cờ state.inboxOpen + tài khoản ở khung phải (account-views-manager inboxPaneId); trang chỉ hiện/ẩn theo cờ.
+ * - Dựng một lần rồi giữ cuộc trò chuyện đang chọn khi chuyển qua lại tài khoản; app khoá thì gỡ hẳn khỏi DOM.
+ * Danh sách lấy từ thông báo các trang đã bắn ra (lưu trên máy), nên chỉ có tin người khác gửi tới — đoạn chat đầy đủ
+ * nằm trong trang ở cột phải.
  */
 window.InboxPanel = (() => {
   const { el, displayName, errorMessage, toast } = window.UI;
@@ -19,52 +20,44 @@ window.InboxPanel = (() => {
 
   function build() {
     const api = window.api;
-    const pasteKeys = api.platform === 'darwin' ? '⌘V' : 'Ctrl+V';
     let conversations = [];
     let loaded = false;
     let selectedKey = '';
+    let paneOpen = false; // đã nhờ main mở trang ở khung phải (để biết khi nào cần đóng lại)
     let accountsSignature = '';
     const search = el('input', { class: 'text-input', type: 'search', placeholder: 'Tìm người gửi, nội dung…', title: 'Gõ không dấu cũng được' });
     const filter = el('select', { class: 'select-input compact', 'aria-label': 'Lọc theo tài khoản' });
     const list = el('div', { class: 'inbox-list' });
     const error = el('div', { class: 'dialog-error inbox-error' });
 
-    /** Mở cuộc trò chuyện trong trang của tài khoản (không trả lời). Main mở tài khoản = tự rời Hộp tin gộp. */
-    const openConversation = (conversation) => {
+    /** "Mở toàn màn hình": main mở tài khoản = tự rời Hộp tin gộp, trang mở cuộc trò chuyện của tin mới nhất. */
+    const openFull = (conversation) => {
       api.invoke('inbox:open', conversation.latest.id).catch(() => {});
     };
 
-    /**
-     * Main mở tài khoản (rời Hộp tin gộp, web view hiện) → mở cuộc trò chuyện + chèn chữ → báo kết quả ở thanh tiêu đề.
-     * Không khẳng định đã vào đúng người: trang tự quyết mở cuộc trò chuyện nào, nên luôn nhắc kiểm tra trước khi gửi.
-     */
-    const reply = async (conversation, text) => {
-      const who = `“${conversation.title}”`;
-      let result;
-      try {
-        result = await api.invoke('inbox:reply', conversation.latest.id, text);
-      } catch (err) {
-        thread.restoreDraft(conversation, text); // chưa tới được main (vd app vừa khoá) → không làm mất chữ
-        toast(errorMessage(err), 'error');
-        return;
-      }
-      if (result && result.status === 'inserted') {
-        toast(`Đã chèn vào ô chat — kiểm tra đúng cuộc trò chuyện với ${who} rồi mới bấm gửi.`, 'success');
-        return;
-      }
-      // Không chèn được: chữ đã được chép, và cũng trả lại ô trả lời (quay lại Hộp tin gộp vẫn còn để thử lại) — trừ khi
-      // có thể chữ đã vào ô chat (insert-uncertain): trả lại thì dễ chèn trùng lần nữa.
-      if (!result || result.reason !== 'insert-uncertain') thread.restoreDraft(conversation, text);
-      if (result && result.reason === 'interrupted') toast(`Đã dừng chèn vì bạn chuyển sang việc khác — nội dung đã được chép, dán (${pasteKeys}) vào cuộc trò chuyện với ${who}.`, 'warn');
-      else if (result && result.reason === 'insert-uncertain') toast(`Trang phản hồi chậm — có thể chữ đã vào ô chat. Kiểm tra trước khi dán (nội dung cũng đã được chép, ${pasteKeys}).`, 'warn');
-      else toast(`Chưa tự chèn được — đã chép nội dung. Mở cuộc trò chuyện với ${who} rồi dán (${pasteKeys}).`, 'warn');
-    };
+    const thread = window.InboxThreadView.create({ onOpenFull: openFull });
 
-    const thread = window.InboxThreadView.create({ onOpen: openConversation, onReply: reply });
+    /** Khung phải: trang của tài khoản (còn tài khoản) hoặc tin đã lưu (tài khoản đã xoá → đóng trang). */
+    const showInPane = (conversation, account) => {
+      if (account) {
+        paneOpen = true;
+        thread.setOpenFailed(conversation.key, false);
+        // Trang không chuyển cuộc trò chuyện (đã mất thông báo) → dải tiêu đề cảnh báo: có thể đang mở người khác.
+        api.invoke('inbox:view', conversation.latest.id)
+          .then((result) => { if (result && result.opened === false) thread.setOpenFailed(conversation.key, true); })
+          .catch((err) => toast(errorMessage(err), 'error'));
+      } else closePane();
+    };
+    function closePane() {
+      if (!paneOpen) return;
+      paneOpen = false;
+      api.invoke('inbox:close-pane').catch(() => {});
+    }
 
     /** Ô lọc theo tài khoản: dựng lại khi thêm/xoá/đổi tên tài khoản (giữ lựa chọn nếu tài khoản còn). */
     function syncAccounts(accounts) {
-      const signature = JSON.stringify(accounts.map((account) => [account.id, displayName(account), account.faviconUrl]));
+      // proxyError: chữ ở khung phải (khi trang không tải được) cũng phải vẽ lại.
+      const signature = JSON.stringify(accounts.map((account) => [account.id, displayName(account), account.faviconUrl, account.proxyError]));
       if (signature === accountsSignature) return false;
       accountsSignature = signature;
       const keep = accounts.some((account) => account.id === filter.value) ? filter.value : '';
@@ -93,27 +86,34 @@ window.InboxPanel = (() => {
       const selected = conversations.find((conversation) => conversation.key === selectedKey);
       if (selected) thread.show(selected, accounts.get(selected.accountId));
       else {
-        selectedKey = '';
+        selectedKey = ''; // vd vừa "Xoá hết" → không còn gì để hiện ở khung phải
         thread.clear();
+        closePane();
       }
     };
 
-    /** Chọn cuộc trò chuyện = đã xem các tin của nó. */
+    /**
+     * Chọn cuộc trò chuyện = đã xem các tin của nó; trang chat mở ở khung phải (chọn lại cùng dòng = mở lại đúng
+     * cuộc trò chuyện, vd sau khi bấm sang người khác trong trang).
+     */
     function select(conversation) {
       selectedKey = conversation.key;
-      if (conversation.unread) api.invoke('inbox:mark-conversation-read', conversation.accountId, conversation.title).catch(() => {});
+      const account = latestState.accounts.find((item) => item.id === conversation.accountId);
+      if (conversation.unread && !account) api.invoke('inbox:mark-conversation-read', conversation.accountId, conversation.title).catch(() => {});
+      showInPane(conversation, account); // main tự đánh dấu đã đọc khi mở trang
       render();
     }
 
     /**
-     * Tin mới tới đúng cuộc trò chuyện đang mở trên màn hình (cửa sổ đang được dùng, không hộp thoại che) → coi như
-     * đã đọc. Chỉ với tin tới lúc đang xem: quay lại Hộp tin gộp thì tin tới lúc vắng mặt vẫn hiện số chưa đọc.
+     * Tin mới tới đúng cuộc trò chuyện đang mở trên màn hình → coi như đã đọc. Trang ở khung phải: main tự kiểm tra trang
+     * đang hiện + cửa sổ đang focus (bàn phím nằm trong trang nên giao diện không biết). Không có trang (tài khoản đã xoá):
+     * giao diện phải đang được dùng, không hộp thoại che. Tin tới lúc vắng mặt vẫn hiện số chưa đọc khi quay lại.
      */
     function markSelectedSeen() {
       const selected = conversations.find((conversation) => conversation.key === selectedKey);
-      if (selected && selected.unread && isShown() && document.hasFocus() && !window.Overlay.isOpen()) {
-        api.invoke('inbox:mark-conversation-read', selected.accountId, selected.title).catch(() => {});
-      }
+      if (!selected || !selected.unread || !isShown() || window.Overlay.isOpen()) return;
+      if (paneOpen) api.invoke('inbox:mark-pane-seen', selected.accountId, selected.title).catch(() => {});
+      else if (document.hasFocus()) api.invoke('inbox:mark-conversation-read', selected.accountId, selected.title).catch(() => {});
     }
 
     /** live = tin vừa đổi trong lúc trang đang hiện (khác với lần tải khi trang vừa hiện lại). */
@@ -139,9 +139,8 @@ window.InboxPanel = (() => {
       load,
       refreshAccounts: () => { if (syncAccounts(latestState.accounts)) render(); },
       focusSearch: () => search.focus(),
-      /** Vừa quay lại: còn nháp ở cuộc trò chuyện đang chọn thì vào ô trả lời, không thì ô tìm. */
-      focusDefault: () => { if (!thread.focusDraft()) search.focus(); },
-      insertText: (text) => thread.insertText(text),
+      /** Vừa quay lại: chưa mở cuộc trò chuyện nào thì vào ô tìm (có trang ở khung phải thì main đưa bàn phím vào trang). */
+      focusDefault: () => { if (!paneOpen) search.focus(); },
       destroy: unsubscribe
     };
   }
@@ -181,10 +180,5 @@ window.InboxPanel = (() => {
     if (page && isShown()) page.focusSearch();
   }
 
-  /** Mẫu tin (⌘J / ⌘K) lúc đang ở Hộp tin gộp → chèn vào ô trả lời. false = chưa chọn cuộc trò chuyện trả lời được. */
-  function insertText(text) {
-    return Boolean(isOpen() && page.insertText(text));
-  }
-
-  return { update, isOpen, focusSearch, insertText };
+  return { update, isOpen, focusSearch };
 })();

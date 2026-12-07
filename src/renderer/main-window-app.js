@@ -7,7 +7,7 @@
   document.body.classList.add(`platform-${api.platform}`);
 
   const panels = {
-    // Hộp tin gộp toàn màn hình: main giữ cờ inboxOpen (ẩn web view) rồi gửi state mới → InboxPanel.update vẽ trang.
+    // Hộp tin gộp chia đôi: main giữ cờ inboxOpen (+ trang ở khung phải) rồi gửi state mới → InboxPanel.update vẽ trang.
     // Mở thay cho hộp thoại đang mở (như bảng cũ); đang mở rồi thì chỉ đưa con trỏ vào ô tìm.
     inbox: () => {
       if (!state) return;

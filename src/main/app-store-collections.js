@@ -76,7 +76,7 @@ const methods = {
   },
 
   /**
-   * Mở/đóng Hộp tin gộp toàn màn hình (web view tài khoản bị ẩn trong lúc mở: account-views-manager.visibleId).
+   * Mở/đóng Hộp tin gộp (chỉ trang của cuộc trò chuyện đang chọn hiện ở khung phải: account-views-manager.visibleId).
    * Chưa có tài khoản nào thì không mở: không có gì để gom, màn hình chào giúp thêm tài khoản.
    */
   setInboxOpen(open) {

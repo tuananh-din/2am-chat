@@ -3,6 +3,8 @@
  * Phần "chỉ báo + thao tác trên trang" của AccountViewsManager (gắn vào prototype): badge, favicon, lỗi proxy,
  * URL mở lại sau khi ngủ, tìm webContents của tài khoản, điều hướng, báo click thông báo. `this` là AccountViewsManager.
  */
+
+const CLICK_TIMEOUT_MS = 8000; // trang vừa thức có thể tải vài giây trước khi chạy được script
 const { getService, accountHosts, urlMatchesHosts } = require('./services-catalog');
 const { fetchFaviconDataUrl } = require('./notification-avatar-fetcher');
 
@@ -77,11 +79,18 @@ class PageActions {
   }
 
   /** Báo cho trang biết người dùng đã bấm vào thông báo (gọi onclick của Notification giả lập). */
+  /**
+   * Nhờ trang mở cuộc trò chuyện của thông báo. Promise<boolean>: true = trang đã chạy xử lý click của thông báo;
+   * false = không có trang / trang đã mất thông báo (vừa tải lại, vừa thức) / quá CLICK_TIMEOUT_MS (trang đang tải lâu).
+   */
   dispatchNotificationClick(accountId, notificationId) {
     const wc = this.getWebContents(accountId);
-    if (!wc || !notificationId) return;
-    const code = `window.__mcNotificationClick && window.__mcNotificationClick(${JSON.stringify(notificationId)})`;
-    wc.executeJavaScript(code, true).catch(() => {});
+    if (!wc || !notificationId) return Promise.resolve(false);
+    const code = `Boolean(window.__mcNotificationClick && window.__mcNotificationClick(${JSON.stringify(notificationId)}) === true)`;
+    let timer;
+    const expired = new Promise((resolve) => { timer = setTimeout(resolve, CLICK_TIMEOUT_MS, false); });
+    const clicked = wc.executeJavaScript(code, true).then((value) => value === true, () => false);
+    return Promise.race([clicked, expired]).finally(() => clearTimeout(timer));
   }
 
   /**

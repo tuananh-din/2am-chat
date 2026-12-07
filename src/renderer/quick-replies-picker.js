@@ -1,21 +1,17 @@
 'use strict';
 /**
- * Chọn mẫu tin trả lời nhanh → chèn vào ô chat đang nhập của tài khoản đang mở
- * (đang xem Hộp tin gộp thì chèn vào ô trả lời của cuộc trò chuyện đang chọn).
+ * Chọn mẫu tin trả lời nhanh → chèn vào ô chat đang nhập của trang đang hiện
+ * (đang xem Hộp tin gộp thì trang chat của cuộc trò chuyện đang mở ở khung phải).
  * App chỉ CHÈN chữ, người dùng tự bấm gửi (không tự động gửi tin để tránh bị khoá nick).
  */
 window.QuickRepliesPicker = (() => {
   const { el, errorMessage, toast } = window.UI;
 
   /**
-   * Chèn một mẫu (dùng chung cho ⌘J và ⌘K): đang ở Hộp tin gộp → ô trả lời của cuộc trò chuyện đang chọn;
-   * không thì ô chat của tài khoản đang mở. Lỗi → toast ở thanh tiêu đề (web view có thể che phần còn lại).
+   * Chèn một mẫu (dùng chung cho ⌘J và ⌘K) vào trang đang hiện — main chọn trang (tài khoản đang mở, hoặc khung phải
+   * Hộp tin gộp). Lỗi → toast ở thanh tiêu đề (web view có thể che phần còn lại).
    */
   async function insertTemplate(reply) {
-    if (window.InboxPanel.isOpen()) {
-      if (!window.InboxPanel.insertText(reply.text)) toast('Chọn một cuộc trò chuyện trả lời được trong Hộp tin gộp trước khi chèn mẫu.', 'warn');
-      return;
-    }
     try {
       await window.api.invoke('quick-reply:insert', reply.id);
     } catch (err) {
@@ -69,12 +65,12 @@ window.QuickRepliesPicker = (() => {
         el('h2', { text: 'Mẫu tin nhắn nhanh' }),
         el('button', { class: 'btn', type: 'button', text: 'Quản lý mẫu…', onclick: manage })
       ]),
-      intoInbox ? el('div', { class: 'hint warn', text: 'Đang ở Hộp tin gộp: mẫu được chèn vào ô trả lời của cuộc trò chuyện đang chọn.' })
+      intoInbox ? el('div', { class: 'hint warn', text: 'Đang ở Hộp tin gộp: mẫu được chèn vào ô chat của cuộc trò chuyện đang mở ở khung phải.' })
         : hasAccount ? null : el('div', { class: 'hint warn', text: 'Hãy mở một tài khoản và bấm vào ô chat trước khi chèn.' }),
       search,
       error,
       list,
-      el('div', { class: 'hint', text: `Enter để chèn vào ${intoInbox ? 'ô trả lời' : 'ô chat'}. Bạn tự kiểm tra và bấm gửi.` })
+      el('div', { class: 'hint', text: 'Enter để chèn vào ô chat. Bạn tự kiểm tra và bấm gửi.' })
     ]);
     window.Overlay.open(panel, { focus: search, variant: 'top' });
     render();

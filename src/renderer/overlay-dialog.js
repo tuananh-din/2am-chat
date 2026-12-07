@@ -2,12 +2,12 @@
 /**
  * Lớp phủ dùng chung cho mọi hộp thoại / bảng của cửa sổ chính (thêm, sửa tài khoản, ⌘K, mẫu tin).
  * Web view của tài khoản nằm đè lên giao diện, nên khi mở phải báo main ẩn web view ('ui:overlay').
- * Hộp tin gộp là trang toàn màn hình riêng (cờ inboxOpen ở main, notification-inbox-panel.js), không dùng lớp phủ.
+ * Hộp tin gộp là trang riêng chia đôi (cờ inboxOpen ở main, notification-inbox-panel.js), không dùng lớp phủ.
  */
 window.Overlay = (() => {
   let keyHandler = null;
   let onCloseCallback = null;
-  let returnFocus = null; // phần tử có focus lúc mở hộp thoại → đóng thì trả focus về đó (vd ô trả lời của Hộp tin gộp)
+  let returnFocus = null; // phần tử có focus lúc mở hộp thoại → đóng thì trả focus về đó (vd ô tìm của Hộp tin gộp)
 
   const root = () => document.getElementById('overlay');
   const isOpen = () => !root().hidden;

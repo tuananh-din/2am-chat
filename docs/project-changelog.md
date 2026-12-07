@@ -1,5 +1,23 @@
 # Nhật ký thay đổi
 
+## 0.3.3 — 2026-12-07
+
+### Changed
+- **Hộp tin gộp chia đôi màn hình**: chọn một cuộc trò chuyện → trang chat thật của tài khoản mở ở bên phải danh sách,
+  đúng cuộc trò chuyện đó. Đọc toàn bộ đoạn chat (cả tin mình gửi, lịch sử, ảnh) và gửi tin trực tiếp trong trang.
+  Nút "Mở toàn màn hình" ở dải tiêu đề để rời Hộp tin gộp. Tài khoản đã xoá: chỉ xem tin đã lưu.
+- Tải lại / zoom / điều hướng / DevTools và mẫu tin (⌘J, ⌘K) khi ở Hộp tin gộp tác động lên trang ở khung phải.
+- Tài khoản đang mở ở khung phải luôn thức (ngủ đông không tắt nó, "Ngủ ngay" bị bỏ qua).
+- Trang không tự mở được cuộc trò chuyện (vừa tải lại / vừa thức nên mất thông báo) → dải tiêu đề cảnh báo
+  "chọn đúng người trong trang trước khi gửi". Proxy lỗi → hiện lỗi ở dải tiêu đề.
+- Tin mới tới cuộc trò chuyện đang mở ở khung phải được tính đã đọc khi bạn đang nhìn nó (cửa sổ đang focus).
+- ⌘⇧U / Ctrl+Shift+U khi đang gõ trong trang ở khung phải: con trỏ về ô tìm của Hộp tin gộp.
+
+### Removed
+- Ô "Chèn vào ô chat" của Hộp tin gộp và đường chèn trả lời (`inbox:reply`, `inbox-reply-inserter.js`,
+  `npm run test:electron`) — thay bằng gõ trực tiếp trong trang ở khung phải.
+- IPC mới: `inbox:view` (trả `{opened}`), `inbox:close-pane`, `inbox:mark-pane-seen`.
+
 ## 0.3.2 — 2026-12-07
 
 ### Fixed

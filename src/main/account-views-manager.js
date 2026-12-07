@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Quản lý web view của các tài khoản: tạo cho tài khoản đang "thức", huỷ khi ngủ/xoá, đặt vào vùng nội dung,
- * chỉ hiện tài khoản đang chọn (ẩn hết khi có hộp thoại, app đang khoá hoặc đang xem Hộp tin gộp).
+ * chỉ hiện tài khoản đang chọn (ẩn hết khi có hộp thoại hoặc app đang khoá). Đang xem Hộp tin gộp thì chỉ hiện trang của
+ * cuộc trò chuyện đang chọn (inboxPaneId), đặt ở khung phải cạnh danh sách (getInboxPaneBounds).
  * Badge, favicon, URL cuối cùng được giữ cả khi tài khoản ngủ. Phát 'indicators-changed' khi chúng đổi.
  * Chỉ báo (badge, favicon, lỗi proxy) + thao tác trên trang nằm ở account-views-page-actions.js; popup ở account-child-windows.js.
  */
@@ -17,9 +18,10 @@ class AccountViewsManager extends EventEmitter {
    * @param {() => Set<string>} deps.getAwakeSet id các tài khoản được thức (account-sleep-scheduler)
    * @param {(account: object) => string} deps.getProxyPassword mật khẩu proxy đã giải mã (ném lỗi nếu không đọc được)
    */
-  constructor({ store, getWindow, getBounds, getFullBounds, getAwakeSet, getProxyPassword }) {
+  constructor({ store, getWindow, getBounds, getInboxPaneBounds, getFullBounds, getAwakeSet, getProxyPassword }) {
     super();
     Object.assign(this, { store, getWindow, getBounds, getFullBounds, getAwakeSet, getProxyPassword });
+    this.getInboxPaneBounds = getInboxPaneBounds || getBounds;
     this.views = new Map(); // accountId -> WebContentsView
     this.wcToAccount = new Map(); // webContents.id (view + popup) -> accountId
     this.popups = new AccountChildWindows({
@@ -37,6 +39,7 @@ class AccountViewsManager extends EventEmitter {
     this.locked = false;
     this.focusedId = null;
     this.fullscreenId = null;
+    this.inboxPaneId = null; // tài khoản của cuộc trò chuyện đang mở ở khung phải Hộp tin gộp (không lưu xuống đĩa)
   }
 
   /** Đồng bộ với danh sách tài khoản + chính sách ngủ: tạo/huỷ view, rồi cập nhật hiển thị. */
@@ -134,18 +137,40 @@ class AccountViewsManager extends EventEmitter {
     this.layout();
   }
 
+  /** Đặt vị trí mọi view: video toàn màn hình > khung phải Hộp tin gộp > vùng nội dung bình thường. */
   layout() {
     const bounds = this.getBounds();
-    for (const [id, view] of this.views) view.setBounds(id === this.fullscreenId ? this.getFullBounds() : bounds);
+    const paneId = this.inboxPaneAccountId();
+    for (const [id, view] of this.views) {
+      if (id === this.fullscreenId) view.setBounds(this.getFullBounds());
+      else view.setBounds(id === paneId ? this.getInboxPaneBounds() : bounds);
+    }
   }
 
-  /** Tài khoản đang hiện web view (null: có hộp thoại, đang khoá hoặc đang xem Hộp tin gộp). */
+  /**
+   * Tài khoản đang mở ở khung phải Hộp tin gộp (null: không ở Hộp tin gộp, chưa chọn, hoặc tài khoản đã xoá).
+   * Trang ngủ / được tạo lại (đổi proxy) vẫn giữ khung: lịch ngủ luôn đánh thức tài khoản này khi đang ở Hộp tin gộp.
+   */
+  inboxPaneAccountId() {
+    if (!this.store.inboxOpen || !this.inboxPaneId) return null;
+    return this.store.getAccount(this.inboxPaneId) ? this.inboxPaneId : null;
+  }
+
+  /** Hộp tin gộp: hiện trang của tài khoản này ở khung phải (null = đóng khung, chỉ còn danh sách). */
+  setInboxPane(accountId) {
+    this.inboxPaneId = accountId || null;
+    this.showActive();
+  }
+
+  /** Tài khoản đang hiện web view (null: có hộp thoại, đang khoá, hoặc ở Hộp tin gộp mà chưa mở cuộc trò chuyện nào). */
   visibleId() {
-    return this.overlayVisible || this.locked || this.store.inboxOpen ? null : this.store.activeId;
+    if (this.overlayVisible || this.locked) return null;
+    return this.store.inboxOpen ? this.inboxPaneAccountId() : this.store.activeId;
   }
 
-  /** Chỉ hiện view của tài khoản đang chọn. */
+  /** Chỉ hiện view của tài khoản đang chọn (đặt lại vị trí trước: cùng một view đổi giữa khung phải và vùng nội dung). */
   showActive() {
+    this.layout();
     const visibleId = this.visibleId();
     for (const [id, view] of this.views) view.setVisible(id === visibleId);
     if (visibleId !== this.focusedId) {
@@ -181,6 +206,7 @@ class AccountViewsManager extends EventEmitter {
    */
   setLocked(locked) {
     this.locked = Boolean(locked);
+    if (this.locked) this.inboxPaneId = null; // khoá gỡ trang Hộp tin gộp (mất cuộc trò chuyện đang chọn) → đóng khung
     this.popups.setLocked(this.locked);
     this.showActive();
     this.focusLockScreen();

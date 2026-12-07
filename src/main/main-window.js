@@ -2,12 +2,17 @@
 /**
  * Cửa sổ chính: renderer vẽ sidebar + thanh tiêu đề; web view của tài khoản được đặt vào vùng nội dung bên phải.
  * SIDEBAR_WIDTH / TOPBAR_HEIGHT phải khớp biến CSS --sidebar-w / --topbar-h trong renderer/main-window.css.
+ * INBOX_LIST_* / INBOX_PANE_HEADER phải khớp .inbox-side / .inbox-pane-head trong renderer/unified-inbox-panel.css.
  */
 const path = require('path');
 const { app, BrowserWindow, nativeTheme } = require('electron');
 
 const SIDEBAR_WIDTH = 76;
 const TOPBAR_HEIGHT = 48;
+const INBOX_LIST_WIDTH = 340; // cột danh sách cuộc trò chuyện của Hộp tin gộp
+const INBOX_LIST_WIDTH_NARROW = 260; // cửa sổ hẹp (CSS: @media (max-width: 820px))
+const INBOX_NARROW_MAX = 820;
+const INBOX_PANE_HEADER = 52; // dải tiêu đề cuộc trò chuyện phía trên trang chat
 const UI_PRELOAD = path.join(__dirname, '..', 'preload', 'ui-preload.js');
 const LAYOUT_EVENTS = ['resize', 'maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen'];
 
@@ -90,6 +95,22 @@ function contentAreaBounds(win) {
   };
 }
 
+/**
+ * Hộp tin gộp chia đôi: vùng đặt trang chat của cuộc trò chuyện đang chọn — bên phải cột danh sách,
+ * dưới dải tiêu đề cuộc trò chuyện.
+ */
+function inboxPaneBounds(win) {
+  const content = contentAreaBounds(win);
+  if (!win || win.isDestroyed()) return content;
+  const listWidth = win.getContentSize()[0] <= INBOX_NARROW_MAX ? INBOX_LIST_WIDTH_NARROW : INBOX_LIST_WIDTH;
+  return {
+    x: content.x + listWidth,
+    y: content.y + INBOX_PANE_HEADER,
+    width: Math.max(0, content.width - listWidth),
+    height: Math.max(0, content.height - INBOX_PANE_HEADER)
+  };
+}
+
 /** Toàn bộ vùng nội dung cửa sổ (dùng khi trang phát video toàn màn hình). */
 function fullContentBounds(win) {
   if (!win || win.isDestroyed()) return { x: 0, y: 0, width: 0, height: 0 };
@@ -97,4 +118,4 @@ function fullContentBounds(win) {
   return { x: 0, y: 0, width, height };
 }
 
-module.exports = { createMainWindow, contentAreaBounds, fullContentBounds, uiWebPreferences, hardenUiWindow, windowBackground };
+module.exports = { createMainWindow, contentAreaBounds, inboxPaneBounds, fullContentBounds, uiWebPreferences, hardenUiWindow, windowBackground };
