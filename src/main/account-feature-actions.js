@@ -19,7 +19,10 @@ const sameEndpoint = (next, saved) => next.host === saved.host && next.port === 
 
 function createFeatureActions({ store, views, inbox, scheduler, baseActions, showMainWindow }) {
   let replySeq = 0; // số thứ tự lần trả lời từ Hộp tin gộp; lần mới hơn làm lần cũ đang chờ dừng lại
-  /** Mở / trả lời từ Hộp tin gộp: chỉ cuộc trò chuyện của tin đó là đã đọc (khoá gom accountId|title như giao diện). */
+  /**
+   * Mở / trả lời từ Hộp tin gộp, bấm thông báo hệ thống: chỉ cuộc trò chuyện của tin đó là đã đọc (khoá gom
+   * accountId|title như giao diện) — các khách khác cùng tài khoản vẫn giữ số chưa đọc. Rời Hộp tin gộp, mở tài khoản.
+   */
   const openFromInbox = (entry) => {
     inbox.markRead({ accountId: entry.accountId, title: String(entry.title || '') });
     showMainWindow();
@@ -96,6 +99,13 @@ function createFeatureActions({ store, views, inbox, scheduler, baseActions, sho
       if (!entry || !store.getAccount(entry.accountId)) return;
       openFromInbox(entry);
       views.dispatchNotificationClick(entry.accountId, entry.notificationId);
+    },
+
+    /** Bấm thông báo hệ thống (main.js đã chặn khi app khoá). title: khoá cuộc trò chuyện do notification-dispatcher tính. */
+    openNotification(accountId, notificationId, title) {
+      if (!store.getAccount(accountId)) return;
+      openFromInbox({ accountId, title });
+      views.dispatchNotificationClick(accountId, notificationId);
     },
 
     /**

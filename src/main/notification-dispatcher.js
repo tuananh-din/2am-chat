@@ -47,12 +47,14 @@ class NotificationDispatcher {
     const account = this.store.getAccount(accountId);
     if (!account) return;
     const preview = this.previewAllowed(account);
+    // Khoá cuộc trò chuyện trong Hộp tin gộp (accountId + tiêu đề; '' = nội dung bị ẩn), dùng lại khi bấm thông báo.
+    const title = preview ? clip(payload.title, 120) : '';
 
     if (this.store.settings.saveInbox) {
       this.inbox.add({
         accountId,
         notificationId: id,
-        title: preview ? clip(payload.title, 120) : '',
+        title,
         body: preview ? clip(payload.body, 400) : '',
         icon: preview && icon ? shrinkDataUrl(icon, INBOX_ICON_SIZE) : null
       });
@@ -71,7 +73,7 @@ class NotificationDispatcher {
     const notification = new Notification(this.buildOptions(account, payload, preview && !this.isLocked(), preview ? icon : null));
     notification.on('click', () => {
       this.active.delete(key);
-      this.onClick(accountId, id);
+      this.onClick(accountId, id, title);
     });
     notification.on('close', () => {
       if (this.active.get(key) === notification) this.active.delete(key);

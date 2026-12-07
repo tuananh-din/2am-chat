@@ -57,9 +57,9 @@ mục đầu tiên ghim trên cùng thanh bên — như một "tài khoản" đ�
 Owner: chưa gán. Không chặn release.
 - [ ] L4: mark-read race ~30 ms đầu khi mở trang. DoD: test không đánh dấu nhầm.
 - [ ] ⌘K "Hộp tin gộp" đóng palette trước inbox:show (một nhịp, như v0.3.0). DoD: gửi inbox:show trước khi đóng.
-- [ ] Mở thông báo OS đánh dấu đã đọc cả tài khoản (như v0.3.0). DoD: quyết định giữ hoặc chỉ đánh dấu một cuộc.
+- [x] Mở thông báo OS đánh dấu đã đọc cả tài khoản (như v0.3.0). DoD: quyết định giữ hoặc chỉ đánh dấu một cuộc. → đã sửa ở v0.3.2: chỉ đánh dấu đúng cuộc trò chuyện (plans/261207-1318-notification-click-marks-conversation-read/).
 - [ ] Electron 33: trang tài khoản báo visibilityState 'hidden' khi đang hiện (có sẵn). DoD: workaround hoặc ghi nhận.
 
 ## Câu hỏi mở
-- Mở thông báo OS: chỉ đánh dấu một cuộc trò chuyện hay cả tài khoản?
+- Mở thông báo OS: chỉ đánh dấu một cuộc trò chuyện hay cả tài khoản? → Đã trả lời: chỉ một cuộc (v0.3.2).
 - Smoke `[shot-failed] 2`: sửa, hay chấp nhận làm release gate?

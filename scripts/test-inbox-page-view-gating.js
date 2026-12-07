@@ -138,7 +138,23 @@ async function main() {
     assert.deepStrictEqual([store.inboxOpen, calls.clicks.length], [true, 2]);
   }
 
-  console.log('inbox-page-view-gating: 4 nhóm kiểm tra OK');
+  // 5. Bấm thông báo hệ thống (kể cả lúc đang ở Hộp tin gộp): mở tài khoản, báo trang mở cuộc trò chuyện; như mở từ
+  //    Hộp tin gộp, chỉ cuộc trò chuyện của thông báo là đã đọc (title '' = nhóm tin ẩn nội dung của tài khoản đó).
+  {
+    const { store, a, b, baseActions, features, calls, shown } = setup();
+    baseActions.showInbox();
+    features.openNotification(a.id, 'n9', 'Lan');
+    assert.deepStrictEqual([store.inboxOpen, store.activeId, shown()], [false, a.id, ['A']]);
+    assert.deepStrictEqual(calls.markRead, [{ accountId: a.id, title: 'Lan' }], 'không đánh dấu đã đọc cả tài khoản');
+    assert.deepStrictEqual([calls.wake, calls.clicks], [[a.id], [[a.id, 'n9']]]);
+    features.openNotification(b.id, 'n10', '');
+    assert.deepStrictEqual(calls.markRead[1], { accountId: b.id, title: '' });
+    assert.deepStrictEqual([store.activeId, shown()], [b.id, ['B']]);
+    features.openNotification('tài-khoản-đã-xoá', 'n11', 'X');
+    assert.deepStrictEqual([calls.markRead.length, calls.clicks.length], [2, 2]);
+  }
+
+  console.log('inbox-page-view-gating: 5 nhóm kiểm tra OK');
 }
 
 main().catch((err) => {

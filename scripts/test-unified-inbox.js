@@ -64,6 +64,10 @@ const entry = (id, accountId, title, body, time, read = false, icon = '') => ({ 
   assert.strictEqual(unreadOf(SHOP, 'An'), 0, 'cuộc trò chuyện được chọn đã đọc');
   assert.strictEqual(unreadOf(SHOP, 'Bình'), 1, 'người khác cùng tài khoản giữ nguyên');
   assert.strictEqual(unreadOf(HOME, 'An'), 1, 'cùng tên ở tài khoản khác giữ nguyên');
+  inbox.add({ accountId: SHOP, notificationId: 'n5', title: '', body: '', icon: null }); // tài khoản ẩn nội dung
+  inbox.markRead({ accountId: SHOP, title: '' }); // bấm thông báo của tin ẩn nội dung
+  assert.strictEqual(unreadOf(SHOP, ''), 0, "tiêu đề '' = nhóm tin ẩn nội dung");
+  assert.strictEqual(unreadOf(SHOP, 'Bình'), 1, "tiêu đề '' không đánh dấu cả tài khoản");
   inbox.markRead({ title: 'Bình' });
   assert.strictEqual(inbox.unreadCount(), 0, 'không có accountId thì title bị bỏ qua → đánh dấu tất cả (IPC chặn trường hợp này)');
   inbox.saveNow();

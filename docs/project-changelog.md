@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 0.3.2 — 2026-12-07
+
+### Fixed
+- Bấm thông báo hệ thống chỉ đánh dấu đã đọc đúng cuộc trò chuyện của tin đó trong Hộp tin gộp. Trước đây đánh dấu đã đọc
+  cả tài khoản. Mở tài khoản theo cách khác (thanh bên, khay, menu, Ctrl+Tab) vẫn đánh dấu đã đọc toàn bộ thông báo của tài khoản đó.
+
+### Notes
+- Bản Windows 0.3.2 là bộ cài NSIS x64 (`2AM-Chat-Setup-0.3.2.exe`). **Bản Mac .dmg chưa build cho 0.3.x** (cần máy Mac); hai file .dmg vẫn là 0.2.0.
+
 ## 0.3.1 — 2026-12-07
 
 ### Added

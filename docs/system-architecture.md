@@ -1,4 +1,4 @@
-# Kiến trúc 2AM Chat (v0.3.1)
+# Kiến trúc 2AM Chat (v0.3.2)
 
 (Tên cũ MultiChat. Tên nội bộ giữ nguyên: `multichat-store.json`, `MULTICHAT_USER_DATA`, partition `persist:acc-<id>`.)
 
@@ -84,7 +84,10 @@ UI ──invoke──► ipc-handlers(-features) ──► account-actions / acc
 4. `NotificationDispatcher`: đọc lại tài khoản sau khi tải ảnh (có thể vừa bị xoá/tắt xem trước) → lưu vào Hộp tin gộp
    (nếu `saveInbox`; tắt xem trước thì tiêu đề/nội dung để rỗng; lưu trước bước tắt tiếng nên tài khoản tắt tiếng vẫn có tin) →
    kiểm tra tắt tiếng / Không làm phiền / lịch workspace → hiện thông báo hệ thống (ẩn nội dung khi cấm xem trước hoặc app đang khoá).
-5. Click → hiện cửa sổ, chọn tài khoản, gọi `onclick` của trang (bị chặn khi app khoá).
+5. Click (`onClick(accountId, id, title)` trong main.js) → `cancelInboxReply`, hiện cửa sổ; nếu app không khoá →
+   `actions.openNotification` (`account-feature-actions.js`): chỉ cuộc trò chuyện của tin được đánh dấu đã đọc
+   (`title` = đúng giá trị lưu trong Hộp tin gộp; `''` khi ẩn nội dung), rồi mở tài khoản không đánh dấu cả tài khoản,
+   và gọi `onclick` của trang. Khoá app thì không làm gì thêm.
 6. `service-preload` cũng đặt `window.__mcNotificationClick(id)`: gọi xử lý click (`onclick` hoặc `addEventListener('click')`)
    của thông báo trong registry (tối đa 200; thông báo trang đã `close()` vẫn được giữ để mở lại tin cũ), trả `true` chỉ khi
    có xử lý để gọi (thông báo tạo qua `showNotification` không có → `false`). Hộp tin gộp dùng hàm này để mở đúng cuộc trò chuyện.
@@ -102,6 +105,9 @@ Nút nhỏ ở đáy thanh bên (`#inbox-btn`) đã bỏ. Topbar ở chế độ
   chưa đọc → `inbox:mark-conversation-read`; "Mở cuộc trò chuyện" → `inbox:open` → `openFromInbox` (`account-feature-actions.js`):
   `inbox.markRead({accountId, title})` → `activate(tài khoản, {markAccountRead: false})` (rời trang, mở, đánh thức)
   → gọi `__mcNotificationClick`.
+  Bấm thông báo hệ thống → `openNotification` cũng chỉ đánh dấu đã đọc cuộc trò chuyện của tin đó (cùng `openFromInbox`).
+  Mở tài khoản theo cách khác (thanh bên, khay, menu, Ctrl+Tab → `activate`, mặc định `markAccountRead = true`) vẫn
+  đánh dấu đã đọc **toàn bộ** thông báo của tài khoản đó.
 - **Trang giữ trạng thái**: cuộc trò chuyện đang chọn và nháp trả lời giữ khi chuyển tài khoản. Quay lại trang: focus
   nháp nếu có, không thì ô tìm. Khoá app → gỡ hẳn nội dung trang khỏi DOM.
 
@@ -146,7 +152,7 @@ Không focus view bị ẩn: view ẩn vẫn nhận phím gõ, nên người dù
 |---|---|
 | `src/main/inbox-reply-inserter.js` | Đường chèn trả lời (bước 1–5). Không require Electron → test bằng node |
 | `src/main/notification-inbox-store.js` | Lưu / đọc / đánh dấu đã đọc theo mục, tài khoản, cuộc trò chuyện |
-| `src/main/account-feature-actions.js` | `openInboxEntry`, `replyFromInbox`, `openFromInbox`, `insertQuickReply` |
+| `src/main/account-feature-actions.js` | `openInboxEntry`, `openNotification` (bấm thông báo hệ thống), `replyFromInbox`, `openFromInbox`, `insertQuickReply` |
 | `src/main/ipc-handlers-features.js` | Kênh `inbox:*` (gồm `inbox:show`) |
 | `src/preload/service-preload.js` | `window.__mcNotificationClick(id)` |
 | `src/renderer/notification-inbox-panel.js` | Controller trang toàn màn hình: cột trái (danh sách, tìm, lọc), toast kết quả, `window.InboxPanel` (topbar của trang: `sidebar-and-topbar.js`, nút: `main-window-app.js`) |
@@ -221,7 +227,11 @@ favicon), `test-pure-policies` (ngủ đông, lịch, tìm không dấu), `test-
 đúng/sai mật khẩu), `test-legacy-user-data-migration` (đổi thư mục MultiChat → 2AM Chat, không xoá dữ liệu),
 `test-unified-inbox` (gom/lọc cuộc trò chuyện, đánh dấu đã đọc theo cuộc trò chuyện, bộ chèn với webContents giả),
 `test-inbox-page-view-gating` (trang Hộp tin gộp: mọi view ẩn + bàn phím về giao diện; rời trang bằng bấm tài khoản / Ctrl+Tab;
-menu tải lại và mẫu tin không đụng trang ẩn; mở từ trang chỉ đánh dấu đã đọc cuộc trò chuyện đó), `test-app-store-inbox-open-flag` (cờ `inboxOpen`: chỉ có tài khoản mới
+menu tải lại và mẫu tin không đụng trang ẩn; mở từ trang chỉ đánh dấu đã đọc cuộc trò chuyện đó; bấm thông báo hệ thống
+chỉ đánh dấu cuộc trò chuyện của tin — nhóm 5; bấm tài khoản đánh dấu cả tài khoản — nhóm 2),
+`test-notification-click-conversation` (NotificationDispatcher với electron giả: onClick nhận đúng tiêu đề đã lưu vào hộp —
+tắt hiện nội dung giữa chừng, app khoá lúc hiện, tin ẩn nội dung '', nhiều thông báo cùng lúc / cùng tag, tắt lưu tin),
+`test-app-store-inbox-open-flag` (cờ `inboxOpen`: chỉ có tài khoản mới
 mở được, chọn/thêm tài khoản thì rời, xoá tài khoản cuối thì tắt, lưu và đọc lại).
 `npm run test:electron`: `test-inbox-reply-in-electron` trong cửa sổ Electron thật (service-preload + trang data: có ô soạn):
 chèn đúng ô, id lạ → not-opened, onclick không mở gì → no-composer, input tìm kiếm không nhận chữ, không có sự kiện gửi.

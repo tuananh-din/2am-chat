@@ -15,7 +15,7 @@ Bản mới nhất: **[github.com/tuananh-din/2am-chat/releases/latest](https://
 
 | Máy | File |
 |---|---|
-| Windows 10/11 (64-bit) — v0.3.1 | [2AM-Chat-Setup-0.3.1.exe](https://github.com/tuananh-din/2am-chat/releases/download/v0.3.1/2AM-Chat-Setup-0.3.1.exe) |
+| Windows 10/11 (64-bit) — v0.3.2 | [2AM-Chat-Setup-0.3.2.exe](https://github.com/tuananh-din/2am-chat/releases/download/v0.3.2/2AM-Chat-Setup-0.3.2.exe) |
 | Mac chip Apple (M1–M4) — v0.2.0 | [2AM-Chat-0.2.0-arm64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-arm64.dmg) |
 | Mac chip Intel — v0.2.0 | [2AM-Chat-0.2.0-x64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-x64.dmg) |
 
@@ -38,7 +38,8 @@ Bản chưa ký số — lần đầu mở xem mục [Đóng gói](#đóng-gói)
 - Chặn WebRTC lộ IP thật; proxy lỗi thì **không tải trang** (không rơi về mạng thật). Nút "Kiểm tra" hiện IP + quốc gia.
 
 **Thông báo**
-- Thông báo hệ thống ghi rõ tài khoản + ảnh người gửi (tải qua proxy của tài khoản); bấm vào mở đúng tài khoản.
+- Thông báo hệ thống ghi rõ tài khoản + ảnh người gửi (tải qua proxy của tài khoản); bấm vào mở đúng tài khoản
+  và chỉ đánh dấu đã đọc cuộc trò chuyện của tin đó trong Hộp tin gộp.
   Mỗi tài khoản tối đa 10 thông báo / 10 giây (trang lỗi hoặc spam không làm ngập máy).
 - **Hộp tin gộp** — mục ghim đầu thanh bên (có số chưa đọc), mở bằng ⌘⇧U / Ctrl+Shift+U, menu ứng dụng hoặc ⌘K.
   Trang toàn màn hình: tin thông báo của mọi tài khoản, gom theo cuộc trò chuyện (tài khoản + người gửi/nhóm),

@@ -184,12 +184,10 @@ async function bootstrap() {
     inbox,
     getServiceName: (serviceId) => getService(serviceId).name,
     isLocked: () => lock.isLocked,
-    onClick: (accountId, notificationId) => {
+    onClick: (accountId, notificationId, title) => {
       ctx.actions.cancelInboxReply(); // trang sắp mở cuộc trò chuyện khác → không chèn trả lời đang chờ vào đó
       showMainWindow();
-      if (lock.isLocked) return;
-      ctx.actions.activate(accountId);
-      views.dispatchNotificationClick(accountId, notificationId);
+      if (!lock.isLocked) ctx.actions.openNotification(accountId, notificationId, title);
     }
   });
   const baseActions = createAccountActions({ store, views, notifier, inbox, getWindow: () => ctx.mainWindow, showMainWindow });
