@@ -10,6 +10,17 @@ Mỗi tài khoản chạy **bản web chính chủ** (chat.zalo.me, facebook.com
 phiên đăng nhập riêng (và proxy riêng nếu muốn), nên dùng được nhiều nick Zalo, Messenger, Shopee… cùng lúc.
 Tin nhắn đồng bộ đúng như khi dùng trên trình duyệt. App **không** tự gửi tin, không gửi hàng loạt.
 
+## Tải về
+Bản mới nhất: **[github.com/tuananh-din/2am-chat/releases/latest](https://github.com/tuananh-din/2am-chat/releases/latest)**
+
+| Máy | File (v0.2.0) |
+|---|---|
+| Windows 10/11 (64-bit) | [2AM-Chat-Setup-0.2.0.exe](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-Setup-0.2.0.exe) |
+| Mac chip Apple (M1–M4) | [2AM-Chat-0.2.0-arm64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-arm64.dmg) |
+| Mac chip Intel | [2AM-Chat-0.2.0-x64.dmg](https://github.com/tuananh-din/2am-chat/releases/download/v0.2.0/2AM-Chat-0.2.0-x64.dmg) |
+
+Bản chưa ký số — lần đầu mở xem mục [Đóng gói](#đóng-gói) (SmartScreen / Open Anyway).
+
 ## Tính năng (v0.2)
 **Tài khoản & dịch vụ**
 - 25 dịch vụ chia nhóm: *Nhắn tin* (Zalo, Messenger, WhatsApp, Telegram, Discord, Instagram), *Bán hàng*
