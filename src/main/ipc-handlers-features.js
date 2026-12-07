@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Kênh IPC của tính năng mở rộng: proxy, ngủ đông, workspace, mẫu tin, hộp thông báo, khoá app, RAM,
+ * Kênh IPC của tính năng mở rộng: proxy, ngủ đông, workspace, mẫu tin, Hộp tin gộp, khoá app, RAM,
  * badge taskbar Windows. Dùng chung bộ kiểm tra người gửi + khoá app của ipc-handlers.js (handle/listen).
  */
 const { BrowserWindow, Menu } = require('electron');
@@ -45,7 +45,12 @@ function registerFeatureIpcHandlers({ store, views, inbox, lock, actions, handle
 
   handle('inbox:list', () => inbox.list());
   handle('inbox:open', (_event, entryId) => actions.openInboxEntry(asId(entryId)));
+  handle('inbox:reply', (_event, entryId, text) => actions.replyFromInbox(asId(entryId), typeof text === 'string' ? text : ''));
   handle('inbox:mark-read', (_event, entryId) => inbox.markRead(isId(entryId) ? { id: entryId } : {}));
+  handle('inbox:mark-conversation-read', (_event, accountId, title) => {
+    // So khớp đúng tiêu đề đã lưu; accountId sai thì bỏ qua (không được rơi về "đánh dấu tất cả").
+    if (isId(accountId) && typeof title === 'string') inbox.markRead({ accountId, title });
+  });
   handle('inbox:clear', () => inbox.clear());
 
   handle('lock:unlock', (_event, password) => lock.unlockWithPassword(String(password ?? '')));

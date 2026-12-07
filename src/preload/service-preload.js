@@ -78,6 +78,24 @@ function installNotificationShim() {
       setTimeout(() => this._fire('show'), 0);
     }
 
+    /** Ghi nhận trang có nghe 'click' không (Hộp tin gộp chỉ tin là "đã mở cuộc trò chuyện" khi có người xử lý). */
+    addEventListener(type, listener, options) {
+      if (type === 'click' && listener) {
+        this._clickListeners = this._clickListeners || new Map(); // listener -> chỉ chạy một lần ({ once: true })?
+        this._clickListeners.set(listener, Boolean(options && typeof options === 'object' && options.once));
+      }
+      return super.addEventListener(type, listener, options);
+    }
+
+    removeEventListener(type, listener, options) {
+      if (type === 'click' && this._clickListeners) this._clickListeners.delete(listener);
+      return super.removeEventListener(type, listener, options);
+    }
+
+    get _clickable() {
+      return typeof this.onclick === 'function' || Boolean(this._clickListeners && this._clickListeners.size);
+    }
+
     _fire(type) {
       const event = new Event(type);
       const handler = this[`on${type}`];
@@ -85,10 +103,21 @@ function installNotificationShim() {
         try { handler.call(this, event); } catch (err) { console.error(err); }
       }
       this.dispatchEvent(event);
+      // Listener { once: true } đã chạy thì EventTarget tự gỡ → gỡ luôn khỏi sổ ghi nhận.
+      if (type === 'click' && this._clickListeners) {
+        for (const [listener, once] of this._clickListeners) if (once) this._clickListeners.delete(listener);
+      }
     }
 
+    /**
+     * Đóng thông báo (thông báo hệ thống cũng đóng) nhưng vẫn giữ trong registry (tối đa MAX_TRACKED, cũ nhất bị bỏ):
+     * nhiều trang tự đóng thông báo sau vài giây hoặc ngay khi bấm, mà Hộp tin gộp vẫn cần gọi onclick để mở lại
+     * đúng cuộc trò chuyện của tin cũ.
+     */
     close() {
-      if (!registry.delete(this._id)) return;
+      if (this._closed || !registry.has(this._id)) return;
+      this._closed = true;
+      this.icon = ''; // ảnh (có thể là data URL lớn) đã gửi về app; không giữ trong bộ nhớ trang
       bridge.close(this._id);
       this._fire('close');
     }
@@ -103,10 +132,14 @@ function installNotificationShim() {
     }
   }
 
+  // Trả true khi trang còn giữ thông báo VÀ có xử lý click (onclick / addEventListener) — Hộp tin gộp dựa vào đó để biết
+  // trang có mở cuộc trò chuyện hay không. Thông báo tạo qua showNotification (service worker) không có xử lý → false.
   Object.defineProperty(window, '__mcNotificationClick', {
     value: (id) => {
       const notification = registry.get(id);
-      if (notification) notification._fire('click');
+      if (!notification || !notification._clickable) return false;
+      notification._fire('click');
+      return true;
     }
   });
   Object.defineProperty(window, 'Notification', { value: AppNotification, writable: true, configurable: true });

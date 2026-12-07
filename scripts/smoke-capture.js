@@ -4,7 +4,7 @@
  * Cách dùng:
  *   MULTICHAT_USER_DATA=/tmp/thu SMOKE_OUT=/tmp/thu-shots ./node_modules/.bin/electron scripts/smoke-capture.js
  * In ra mọi lỗi console của giao diện để phát hiện lỗi JavaScript.
- * Lần lượt: mở từng bảng của cửa sổ chính (⌘K, hộp thư, mẫu tin) → mở Cài đặt và đi qua từng mục → chụp tất cả.
+ * Lần lượt: mở từng bảng của cửa sổ chính (⌘K, Hộp tin gộp + cuộc trò chuyện đầu tiên, mẫu tin) → mở Cài đặt và đi qua từng mục → chụp tất cả.
  */
 const fs = require('fs');
 const path = require('path');
@@ -63,6 +63,15 @@ async function run() {
       ui.send(channel);
       await wait(STEP_MS);
       await capture(ui, `main-${channel.replace('ui:open-', '')}`);
+      if (channel === 'ui:open-inbox') {
+        // Hộp tin gộp: mở cuộc trò chuyện đầu tiên (nếu có tin) để chụp luồng tin + ô trả lời.
+        const opened = await ui.executeJavaScript("(() => { const row = document.querySelector('.inbox-row'); if (row) row.click(); return Boolean(row); })()")
+          .catch(() => false);
+        if (opened) {
+          await wait(STEP_MS);
+          await capture(ui, 'main-inbox-thread');
+        }
+      }
       await ui.executeJavaScript('window.Overlay && window.Overlay.close()').catch((err) => console.log(`[overlay-close] ${err.message}`));
       await wait(200);
     }

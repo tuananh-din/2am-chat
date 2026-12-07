@@ -51,12 +51,12 @@ window.SettingsSections = window.SettingsSections || {};
           row('Âm thanh', 'Phát âm thanh khi có thông báo.',
             toggle(state.settings.notificationSound, (on) => update(api, { notificationSound: on }), 'Âm thanh'))
         ]),
-        el('h2', { text: 'Hộp thông báo chung' }),
+        el('h2', { text: 'Hộp tin gộp' }),
         card([
-          row('Lưu thông báo vào hộp thông báo', 'Giữ 500 thông báo gần nhất (tối đa 30 ngày) trên máy này để xem lại và tìm kiếm.',
-            toggle(state.settings.saveInbox, (on) => update(api, { saveInbox: on }), 'Lưu hộp thông báo')),
-          row('Xoá hộp thông báo', 'Xoá toàn bộ thông báo đã lưu trên máy.',
-            el('button', { class: 'btn danger', text: 'Xoá', onclick: () => { if (window.confirm('Xoá toàn bộ hộp thông báo?')) api.invoke('inbox:clear'); } }))
+          row('Lưu tin vào Hộp tin gộp', 'Giữ 500 tin gần nhất (tối đa 30 ngày) trên máy này để xem theo cuộc trò chuyện, tìm kiếm và trả lời nhanh.',
+            toggle(state.settings.saveInbox, (on) => update(api, { saveInbox: on }), 'Lưu Hộp tin gộp')),
+          row('Xoá Hộp tin gộp', 'Xoá toàn bộ tin đã lưu trên máy (tin trong các app không bị ảnh hưởng).',
+            el('button', { class: 'btn danger', text: 'Xoá', onclick: () => { if (window.confirm('Xoá toàn bộ tin trong Hộp tin gộp?')) api.invoke('inbox:clear'); } }))
         ]),
         el('h2', { text: 'Theo tài khoản' }),
         perAccount.length ? card(perAccount) : el('p', { class: 'muted-text', text: 'Chưa có tài khoản nào.' })
@@ -73,7 +73,7 @@ window.SettingsSections = window.SettingsSections || {};
         [`${mod}K`, 'Tìm tài khoản, người gửi, lệnh'],
         [`${mod}1 … ${mod}9`, 'Chuyển tới tài khoản 1–9 (trong workspace đang mở)'],
         ['Ctrl+Tab / Ctrl+Shift+Tab', 'Tài khoản tiếp theo / trước'],
-        [`${mod}${shift}U`, 'Hộp thông báo'],
+        [`${mod}${shift}U`, 'Hộp tin gộp (tin mọi tài khoản, trả lời nhanh)'],
         [`${mod}J`, 'Mẫu tin nhắn nhanh'],
         [`${mod}${shift}L`, 'Khoá 2AM Chat'],
         [`${mod}N`, 'Thêm tài khoản'],

@@ -135,5 +135,19 @@ window.UI = (() => {
     return svg;
   }
 
-  return { el, formatBytes, badgeText, displayName, avatar, toggle, row, card, errorMessage, select, timeAgo, visibleAccounts, svgIcon };
+  /**
+   * Thông báo ngắn nằm trong dải thanh tiêu đề — phần còn lại của cửa sổ có thể đang bị web view tài khoản che.
+   * kind: 'success' | 'warn' | 'error' | 'info'. Tự ẩn sau 7 giây, bấm vào để ẩn ngay.
+   */
+  let toastTimer = null;
+  function toast(text, kind = 'info') {
+    document.querySelector('.app-toast')?.remove();
+    clearTimeout(toastTimer);
+    const node = el('div', { class: `app-toast ${kind}`, role: 'status', title: text, text });
+    node.addEventListener('click', () => node.remove());
+    document.body.append(node);
+    toastTimer = setTimeout(() => node.remove(), 7000);
+  }
+
+  return { el, formatBytes, badgeText, displayName, avatar, toggle, row, card, errorMessage, select, timeAgo, visibleAccounts, svgIcon, toast };
 })();

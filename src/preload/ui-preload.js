@@ -14,7 +14,7 @@ const INVOKE_CHANNELS = new Set([
   'storage:measure', 'storage:open-folder', 'performance:measure',
   'workspace:add', 'workspace:update', 'workspace:remove', 'workspace:activate',
   'quick-reply:save', 'quick-reply:remove', 'quick-reply:insert',
-  'inbox:list', 'inbox:open', 'inbox:mark-read', 'inbox:clear',
+  'inbox:list', 'inbox:open', 'inbox:reply', 'inbox:mark-read', 'inbox:mark-conversation-read', 'inbox:clear',
   'lock:unlock', 'lock:touch-id', 'lock:now', 'lock:set-password', 'lock:remove-password'
 ]);
 const SEND_CHANNELS = new Set(['ui:overlay', 'account:context-menu', 'workspace:menu', 'ui:taskbar-badge']);

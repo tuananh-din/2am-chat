@@ -12,7 +12,7 @@ window.CommandPalette = (() => {
     const s = state.settings;
     const items = [
       { title: 'Thêm tài khoản', keywords: 'them moi add', run: () => window.Dialogs.openAdd(state) },
-      { title: 'Hộp thông báo', keywords: 'inbox thong bao', run: () => panels.inbox() },
+      { title: 'Hộp tin gộp', keywords: 'inbox hop thu thong bao tra loi nhanh', run: () => panels.inbox() },
       { title: 'Mẫu tin nhắn nhanh', keywords: 'quick reply mau tin', run: () => panels.quickReplies() },
       { title: s.dnd ? 'Tắt Không làm phiền' : 'Bật Không làm phiền', keywords: 'dnd im lang', run: () => api.invoke('settings:update', { dnd: !s.dnd }) },
       { title: 'Tải lại trang đang xem', keywords: 'reload refresh', run: () => api.invoke('account:navigate', 'reload') },

@@ -1,14 +1,15 @@
 {
   "name": "2am-chat",
   "productName": "2AM Chat",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Gom nhiều tài khoản Zalo, Messenger, Telegram, WhatsApp, Shopee, TikTok Shop, Gmail… vào một cửa sổ, mỗi tài khoản một phiên riêng, proxy riêng.",
   "main": "src/main/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "check": "for f in $(find src -name '*.js'); do node --check \"$f\" || exit 1; done && node scripts/test-badge-title-parser.js && node scripts/test-app-store.js && node scripts/test-pure-policies.js && node scripts/test-socks5-auth-relay.js && node scripts/test-legacy-user-data-migration.js",
+    "check": "for f in $(find src -name '*.js'); do node --check \"$f\" || exit 1; done && node scripts/test-badge-title-parser.js && node scripts/test-app-store.js && node scripts/test-pure-policies.js && node scripts/test-socks5-auth-relay.js && node scripts/test-legacy-user-data-migration.js && node scripts/test-unified-inbox.js",
+    "test:electron": "electron scripts/test-inbox-reply-in-electron.js",
     "smoke": "MULTICHAT_USER_DATA=${MULTICHAT_USER_DATA:-/tmp/multichat-smoke} electron scripts/smoke-capture.js",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win"

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Lớp phủ dùng chung cho mọi hộp thoại / bảng của cửa sổ chính (thêm, sửa tài khoản, ⌘K, hộp thông báo, mẫu tin).
+ * Lớp phủ dùng chung cho mọi hộp thoại / bảng của cửa sổ chính (thêm, sửa tài khoản, ⌘K, Hộp tin gộp, mẫu tin).
  * Web view của tài khoản nằm đè lên giao diện, nên khi mở phải báo main ẩn web view ('ui:overlay').
  */
 window.Overlay = (() => {
@@ -29,6 +29,7 @@ window.Overlay = (() => {
     container.onclick = (event) => { if (event.target === container && pressedOnBackdrop) close(); };
     if (keyHandler) document.removeEventListener('keydown', keyHandler);
     keyHandler = (event) => {
+      if (event.isComposing) return; // Esc lúc đang gõ bộ gõ (IME) chỉ huỷ phần đang gõ, không đóng hộp thoại
       if (event.key === 'Escape') {
         event.preventDefault();
         close();

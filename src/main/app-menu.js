@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Menu ứng dụng + phím tắt: Cmd/Ctrl+1..9 chuyển tài khoản (trong workspace đang mở), Ctrl+Tab tài khoản kế,
- * Cmd/Ctrl+N thêm, Cmd/Ctrl+K bảng lệnh, Cmd/Ctrl+Shift+U hộp thông báo, Cmd/Ctrl+J mẫu tin,
+ * Cmd/Ctrl+N thêm, Cmd/Ctrl+K bảng lệnh, Cmd/Ctrl+Shift+U Hộp tin gộp, Cmd/Ctrl+J mẫu tin,
  * Cmd/Ctrl+Shift+L khoá app, Cmd/Ctrl+, cài đặt, Cmd/Ctrl+R tải lại, phóng to/thu nhỏ trang đang xem.
  * Menu "Sửa" chỉ có trên macOS (cần để Cmd+C/V hoạt động); Windows/Linux để Chromium tự xử lý Ctrl+C/V.
  */
@@ -67,7 +67,7 @@ function buildAppMenu({ store, actions, views, lock, openSettings, isDev, getWin
     submenu: [
       { label: 'Thêm tài khoản…', accelerator: 'CmdOrCtrl+N', click: guard(() => actions.requestAdd()) },
       { label: 'Tìm tài khoản, người gửi, lệnh…', accelerator: 'CmdOrCtrl+K', click: openPanel('ui:open-palette') },
-      { label: 'Hộp thông báo', accelerator: 'CmdOrCtrl+Shift+U', click: openPanel('ui:open-inbox') },
+      { label: 'Hộp tin gộp', accelerator: 'CmdOrCtrl+Shift+U', click: openPanel('ui:open-inbox') },
       { label: 'Mẫu tin nhắn nhanh…', accelerator: 'CmdOrCtrl+J', click: openPanel('ui:open-quick-replies') },
       { label: 'Khoá 2AM Chat', accelerator: 'CmdOrCtrl+Shift+L', enabled: store.hasPassword, click: () => lock.lock() },
       ...(isMac ? [] : [{ label: 'Cài đặt…', accelerator: 'Ctrl+,', click: guard(() => openSettings()) }]),

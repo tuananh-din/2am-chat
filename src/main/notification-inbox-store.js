@@ -1,7 +1,8 @@
 'use strict';
 /**
- * Hộp thông báo chung: lưu các thông báo gần đây của mọi tài khoản vào userData/notification-inbox.json
- * (chỉ trên máy này). Giữ tối đa 500 mục / 30 ngày. Phát 'changed' khi đổi.
+ * Hộp tin gộp (trước là "Hộp thông báo chung"): lưu các thông báo gần đây của mọi tài khoản vào
+ * userData/notification-inbox.json (chỉ trên máy này). Giữ tối đa 500 mục / 30 ngày. Phát 'changed' khi đổi.
+ * Giao diện gom các mục thành cuộc trò chuyện theo tài khoản + tiêu đề (inbox-conversation-grouping.js).
  * Tài khoản ẩn nội dung → chỉ lưu "có tin mới", không lưu người gửi/nội dung.
  */
 const fs = require('fs');
@@ -71,11 +72,16 @@ class NotificationInboxStore extends EventEmitter {
     return this.entries.reduce((count, entry) => count + (entry.read ? 0 : 1), 0);
   }
 
-  /** Đánh dấu đã đọc: một mục, mọi mục của một tài khoản, hoặc tất cả (không truyền gì). */
-  markRead({ id, accountId } = {}) {
+  /**
+   * Đánh dấu đã đọc: một mục, mọi mục của một tài khoản, một cuộc trò chuyện (tài khoản + tiêu đề),
+   * hoặc tất cả (không truyền gì). title chỉ có tác dụng khi đi kèm accountId.
+   */
+  markRead({ id, accountId, title } = {}) {
+    const byTitle = Boolean(accountId) && typeof title === 'string';
     let dirty = false;
     for (const entry of this.entries) {
       if (entry.read || (id && entry.id !== id) || (accountId && entry.accountId !== accountId)) continue;
+      if (byTitle && entry.title !== title) continue;
       entry.read = true;
       dirty = true;
     }

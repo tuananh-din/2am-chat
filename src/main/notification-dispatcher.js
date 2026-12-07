@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Nhận thông báo từ trang dịch vụ (preload chuyển về): ghi vào hộp thông báo chung, rồi hiện thông báo hệ thống
+ * Nhận thông báo từ trang dịch vụ (preload chuyển về): ghi vào Hộp tin gộp, rồi hiện thông báo hệ thống
  * nếu không bị chặn bởi: Không làm phiền, tài khoản tắt tiếng, lịch tập trung của workspace.
  * Ẩn nội dung khi: tắt "Hiện nội dung" (chung hoặc theo tài khoản) hoặc app đang khoá.
  * Thông báo cùng "tag" (trang cập nhật một thông báo) thay thế thông báo cũ thay vì chồng lên.

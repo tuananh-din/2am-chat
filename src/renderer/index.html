@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="main-window.css">
   <link rel="stylesheet" href="main-window-panels.css">
+  <link rel="stylesheet" href="unified-inbox-panel.css">
 </head>
 <body>
   <aside id="sidebar">
@@ -19,7 +20,7 @@
       <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
     <div class="sidebar-bottom">
-      <button id="inbox-btn" class="sidebar-tool" title="Hộp thông báo (⌘⇧U / Ctrl+Shift+U)">
+      <button id="inbox-btn" class="sidebar-tool" title="Hộp tin gộp — tin của mọi tài khoản (⌘⇧U / Ctrl+Shift+U)">
         <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
         <span id="inbox-badge" class="tool-badge" hidden></span>
       </button>
@@ -81,11 +82,13 @@
 
   <script src="ui-shared.js"></script>
   <script src="text-search-normalize.js"></script>
+  <script src="inbox-conversation-grouping.js"></script>
   <script src="overlay-dialog.js"></script>
   <script src="sidebar-and-topbar.js"></script>
   <script src="account-dialogs.js"></script>
   <script src="account-proxy-fields.js"></script>
   <script src="account-edit-dialog.js"></script>
+  <script src="inbox-thread-view.js"></script>
   <script src="notification-inbox-panel.js"></script>
   <script src="quick-replies-picker.js"></script>
   <script src="command-palette.js"></script>

@@ -181,6 +181,7 @@ async function bootstrap() {
     getServiceName: (serviceId) => getService(serviceId).name,
     isLocked: () => lock.isLocked,
     onClick: (accountId, notificationId) => {
+      ctx.actions.cancelInboxReply(); // trang sắp mở cuộc trò chuyện khác → không chèn trả lời đang chờ vào đó
       showMainWindow();
       if (lock.isLocked) return;
       ctx.actions.activate(accountId);

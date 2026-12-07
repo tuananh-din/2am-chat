@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Vẽ sidebar (chọn workspace, tài khoản: avatar, badge, chấm màu, trạng thái ngủ; hộp thông báo, Không làm phiền)
+ * Vẽ sidebar (chọn workspace, tài khoản: avatar, badge, chấm màu, trạng thái ngủ; Hộp tin gộp, Không làm phiền)
  * và thanh tiêu đề phía trên vùng nội dung (tên, nhãn, proxy, nút mẫu tin + điều hướng).
  */
 window.Sidebar = (() => {

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Tìm kiếm không dấu cho giao diện (bảng lệnh ⌘K, hộp thông báo): "nguyen van a" khớp "Nguyễn Văn A".
+ * Tìm kiếm không dấu cho giao diện (bảng lệnh ⌘K, Hộp tin gộp): "nguyen van a" khớp "Nguyễn Văn A".
  * Dùng được cả trong renderer (window.TextSearch) lẫn node (module.exports) để test.
  */
 (function install(root) {

@@ -1,4 +1,4 @@
-# Kiến trúc 2AM Chat (v0.2)
+# Kiến trúc 2AM Chat (v0.3)
 
 (Tên cũ MultiChat. Tên nội bộ giữ nguyên: `multichat-store.json`, `MULTICHAT_USER_DATA`, partition `persist:acc-<id>`.)
 
@@ -73,12 +73,62 @@ UI ──invoke──► ipc-handlers(-features) ──► account-actions / acc
    10 giây / tài khoản, icon > 400 KB bị bỏ.
 3. `notification-avatar-fetcher` tải ảnh qua session của tài khoản (đi qua proxy): đọc body theo luồng có giới hạn
    (2 MB ảnh, 256 KB favicon), tối đa 4 lượt tải cùng lúc (còn lại xếp hàng, tối đa 32), hết giờ 2,5 giây (ảnh thông báo)
-   / 8 giây (favicon); thu 96px (hộp thông báo lưu 48px). Cache LRU 200 theo session; lỗi mạng/hết giờ/5xx không cache.
+   / 8 giây (favicon); thu 96px (Hộp tin gộp lưu 48px). Cache LRU 200 theo session; lỗi mạng/hết giờ/5xx không cache.
    Favicon cũng đi đường này, ưu tiên ứng viên PNG → PNG 64px (ICO/SVG không giải mã được thì giữ nguyên nếu nhỏ).
-4. `NotificationDispatcher`: đọc lại tài khoản sau khi tải ảnh (có thể vừa bị xoá/tắt xem trước) → lưu hộp thông báo
-   (nếu bật; ẩn nội dung khi cấm xem trước hoặc app đang khoá) →
-   kiểm tra tắt tiếng / Không làm phiền / lịch workspace → hiện thông báo hệ thống.
+4. `NotificationDispatcher`: đọc lại tài khoản sau khi tải ảnh (có thể vừa bị xoá/tắt xem trước) → lưu vào Hộp tin gộp
+   (nếu `saveInbox`; tắt xem trước thì tiêu đề/nội dung để rỗng; lưu trước bước tắt tiếng nên tài khoản tắt tiếng vẫn có tin) →
+   kiểm tra tắt tiếng / Không làm phiền / lịch workspace → hiện thông báo hệ thống (ẩn nội dung khi cấm xem trước hoặc app đang khoá).
 5. Click → hiện cửa sổ, chọn tài khoản, gọi `onclick` của trang (bị chặn khi app khoá).
+6. `service-preload` cũng đặt `window.__mcNotificationClick(id)`: gọi xử lý click (`onclick` hoặc `addEventListener('click')`)
+   của thông báo trong registry (tối đa 200; thông báo trang đã `close()` vẫn được giữ để mở lại tin cũ), trả `true` chỉ khi
+   có xử lý để gọi (thông báo tạo qua `showNotification` không có → `false`). Hộp tin gộp dùng hàm này để mở đúng cuộc trò chuyện.
+
+## Hộp tin gộp (trước: Hộp thông báo chung)
+Khung xem tin của mọi tài khoản, mở bằng ⌘⇧U / Ctrl+Shift+U, nút ở thanh bên, menu ứng dụng hoặc ⌘K.
+- **Lưu**: `NotificationInboxStore` → `notification-inbox.json` (`{version: 1, entries}`); mục `{id, accountId, notificationId, title, body, icon, time, read}`.
+  Tối đa 500 mục / 30 ngày; ghi trễ 1,5 giây sau mỗi thay đổi. Chỉ tin đã bắn thông báo khi app đang chạy; không đồng bộ lịch sử.
+- **Gom**: `inbox-conversation-grouping.js` (hàm thuần) — khoá cuộc trò chuyện `accountId|title`. Tiêu đề rỗng (ẩn nội dung)
+  gom một mục cho mỗi tài khoản và không trả lời được. Lọc theo tài khoản + tìm không dấu (tiêu đề, nội dung, tên tài khoản).
+- **Đã đọc**: chọn cuộc trò chuyện chưa đọc → `inbox:mark-conversation-read`; "Mở cuộc trò chuyện" → `inbox:open`
+  (đánh dấu một mục, mở tài khoản, đánh thức, gọi `__mcNotificationClick`).
+
+### Luồng trả lời
+```
+Bảng: "Chèn vào ô chat" hoặc Ctrl/⌘+Enter → đóng bảng → invoke inbox:reply(entryId, text)   (entryId = tin mới nhất)
+ → main replyFromInbox (account-feature-actions.js)
+     text rỗng → lỗi; mục/tài khoản không còn hoặc tiêu đề rỗng → chép clipboard (copied, not-opened)
+     replySeq++ · showMainWindow · views.setOverlay(false) · activate(tài khoản) · scheduler.wake
+     isStillTarget = đúng lần trả lời mới nhất (bấm thông báo hệ thống → cancelInboxReply) && views.visibleId() === tài khoản
+                     (không bảng phủ, không khoá) && cửa sổ còn focus && chưa bấm/gõ trong trang (input-event)
+     → insertReplyIntoConversation(wc, notificationId, text, {isStillTarget})   (inbox-reply-inserter.js)
+         1. trang sẵn sàng? (chưa destroy, có URL, main frame không đang tải) — không → not-opened
+         2. chờ ≤ 500 ms tới khi trang hiện + có focus (trang tự focus ô cũ xong trước khi blur)
+         3. !isStillTarget → interrupted · blur ô đang gõ → window.__mcNotificationClick(id) (userGesture) — false → not-opened
+         4. poll 150 ms, hạn 2 500 ms theo đồng hồ (gồm cả lúc chờ ổn định); mỗi vòng !isStillTarget → interrupted;
+            đợi activeElement là contentEditable hoặc TEXTAREA (bỏ INPUT, bỏ disabled/readOnly)
+         5. thấy → chờ 250 ms, kiểm tra lại → isStillTarget lần cuối → wc.focus() + wc.insertText(text) → inserted
+         6. hết hạn → no-composer · mỗi script quá 1,5 s (trang treo) = false · insertText lỗi → insert-failed,
+            quá 1,5 s → insert-uncertain (lệnh đã tới trang, chữ có thể vào sau)
+     inserted → {status:'inserted'}
+     khác     → clipboard.writeText(text) → {status:'copied', reason: not-opened|no-composer|interrupted|insert-failed|insert-uncertain}
+ → renderer toast: đã chèn (nhắc kiểm tra đúng cuộc trò chuyện rồi mới gửi) · đã dừng vì bạn chuyển việc khác (đã chép)
+   · trang chậm, có thể đã chèn (kiểm tra trước khi dán) · chưa chèn được (đã chép, mở cuộc trò chuyện rồi Ctrl+V)
+```
+Không bao giờ gửi: không có bước bấm Enter/submit nào (`insertText` nhiều dòng không phát keydown Enter — có test).
+Không focus view bị ẩn: view ẩn vẫn nhận phím gõ, nên người dùng rời đi giữa chừng thì dừng hẳn (interrupted), không chèn.
+
+| Module | Vai trò |
+|---|---|
+| `src/main/inbox-reply-inserter.js` | Đường chèn trả lời (bước 1–5). Không require Electron → test bằng node |
+| `src/main/notification-inbox-store.js` | Lưu / đọc / đánh dấu đã đọc theo mục, tài khoản, cuộc trò chuyện |
+| `src/main/account-feature-actions.js` | `openInboxEntry`, `replyFromInbox` |
+| `src/main/ipc-handlers-features.js` | Kênh `inbox:*` |
+| `src/preload/service-preload.js` | `window.__mcNotificationClick(id)` |
+| `src/renderer/notification-inbox-panel.js` | Bảng: cột trái (danh sách, tìm, lọc), toast kết quả |
+| `src/renderer/inbox-thread-view.js` | Cột phải: bong bóng tin, ô trả lời, nháp giữ theo cuộc trò chuyện |
+| `src/renderer/inbox-conversation-grouping.js` | Gom và lọc cuộc trò chuyện |
+| `src/renderer/text-search-normalize.js` | Tìm không dấu |
+| `src/renderer/unified-inbox-panel.css` | Giao diện bảng |
 
 ## Khoá app
 - Mật khẩu: scrypt (N=16384, 32 byte) + salt, so sánh `timingSafeEqual`; sai 5 lần → chờ tăng dần;
@@ -99,6 +149,8 @@ UI ──invoke──► ipc-handlers(-features) ──► account-actions / acc
 | `account:set-proxy/test-proxy/sleep/wake`, `performance:measure` | UI → main | |
 | `workspace:add/update/remove/activate`, `quick-reply:save/remove/insert` | UI → main | |
 | `inbox:list/open/mark-read/clear`, `lock:unlock/touch-id/now/set-password/remove-password` | UI → main | |
+| `inbox:reply` | UI → main (invoke) | `(entryId, text)` → `{status:'inserted'}` \| `{status:'copied', reason}` (not-opened, no-composer, interrupted, insert-failed, insert-uncertain; luôn chép clipboard). Text rỗng → lỗi |
+| `inbox:mark-conversation-read` | UI → main (invoke) | `(accountId, title)` khớp đúng tiêu đề đã lưu; accountId không hợp lệ thì bỏ qua (không đánh dấu tất cả) |
 | `settings:update/open`, `storage:measure/open-folder` | UI → main | `settings:update` trả cảnh báo (vd phím tắt bị chiếm) |
 | `ui:overlay`, `account:context-menu`, `workspace:menu`, `ui:taskbar-badge` | UI → main (send) | |
 | `state:changed`, `ui:request-add/edit`, `ui:open-palette/inbox/quick-replies`, `inbox:changed`, `settings:goto` | main → UI | |
@@ -139,7 +191,10 @@ strictNavigation, popupHosts). Badge lạ → regex trong `badge-title-parser.js
 ## Test
 `npm run check`: cú pháp mọi file + `test-badge-title-parser`, `test-app-store` (v2, workspace của tài khoản đang mở,
 favicon), `test-pure-policies` (ngủ đông, lịch, tìm không dấu), `test-socks5-auth-relay` (proxy giả SOCKS5/HTTP,
-đúng/sai mật khẩu), `test-legacy-user-data-migration` (đổi thư mục MultiChat → 2AM Chat, không xoá dữ liệu).
+đúng/sai mật khẩu), `test-legacy-user-data-migration` (đổi thư mục MultiChat → 2AM Chat, không xoá dữ liệu),
+`test-unified-inbox` (gom/lọc cuộc trò chuyện, đánh dấu đã đọc theo cuộc trò chuyện, bộ chèn với webContents giả).
+`npm run test:electron`: `test-inbox-reply-in-electron` trong cửa sổ Electron thật (service-preload + trang data: có ô soạn):
+chèn đúng ô, id lạ → not-opened, onclick không mở gì → no-composer, input tìm kiếm không nhận chữ, không có sự kiện gửi.
 `npm run smoke`: chạy app thật, mở từng bảng và mục Cài đặt, in lỗi console, chụp PNG.
 
 ## Thương hiệu & icon
